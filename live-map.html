@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>document.documentElement.style.visibility = 'hidden';</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Map & Disaster Perimeters — ResQPath</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    .live-map-wrapper {
+      position: relative;
+      width: 100%;
+      height: calc(100vh - var(--header-height));
+      height: calc(100dvh - var(--header-height));
+      overflow: hidden;
+    }
+
+    #live-map {
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    .map-overlay-card {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      z-index: 10;
+      background: rgba(8, 22, 16, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+    }
+
+    .map-top-card {
+      top: 12px;
+    }
+
+    .map-bottom-card {
+      bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header Bar -->
+    <header class="header-bar">
+      <div class="header-title">
+        <span class="brand-logo">🗺️</span>
+        <span>Live Disaster Map</span>
+      </div>
+      <div class="header-actions">
+        <a href="index.html" class="icon-btn" title="Back to Home">✕</a>
+      </div>
+    </header>
+
+    <!-- Map & Floating Overlay Container -->
+    <main class="live-map-wrapper">
+
+      <!-- Top Floating Alert Overlay Card (Populated dynamically from DISASTER_ALERTS) -->
+      <div id="map-top-card" class="map-overlay-card map-top-card" style="display: none;">
+        <div class="flex-between">
+          <span id="top-card-badge" class="badge badge-critical">CRITICAL DISASTER ZONE</span>
+          <span id="top-card-radius" class="text-muted" style="font-size: 0.72rem;">Radius: --</span>
+        </div>
+        <h3 id="top-card-title" class="text-danger text-bold mt-1" style="font-size: 0.92rem;">Hazard Warning</h3>
+        <p id="top-card-desc" class="text-muted" style="font-size: 0.78rem;">Monitoring active hazard corridor.</p>
+      </div>
+
+      <!-- Full-Height Leaflet Map Container -->
+      <div id="live-map"></div>
+
+      <!-- Bottom Floating Location Overlay Card -->
+      <div class="map-overlay-card map-bottom-card">
+        <div class="flex-between">
+          <div class="flex-center gap-2">
+            <span style="font-size: 1.2rem;">📍</span>
+            <div>
+              <span class="text-bold" style="font-size: 0.88rem; display: block;">Your Live Location</span>
+              <span id="map-coords-display" class="text-muted" style="font-size: 0.75rem;">Acquiring GPS coordinates...</span>
+            </div>
+          </div>
+          <button id="btn-recenter-map" class="btn btn-outline btn-sm">Center GPS</button>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- External SDKs & Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/data.js"></script>
+  <script src="js/script.js"></script>
+  <script src="js/supabase-client.js"></script>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      // 1. Enforce Protected Route Guard
+      await requireAuth();
+
+      let map = null;
+      let userLat = 12.9716;
+      let userLng = 77.5946;
+
+      // 2. Fetch User Geolocation
+      try {
+        const coords = await ResQGeo.getCurrentLocation();
+        userLat = coords.lat;
+        userLng = coords.lng;
+        document.getElementById("map-coords-display").textContent = `${userLat.toFixed(4)}, ${userLng.toFixed(4)} (±${Math.round(coords.accuracy || 10)}m)`;
+      } catch (e) {
+        document.getElementById("map-coords-display").textContent = `${userLat.toFixed(4)}, ${userLng.toFixed(4)} (Cached)`;
+      }
+
+      // 3. Initialize Leaflet Map
+      map = L.map("live-map", {
+        zoomControl: false
+      }).setView([userLat, userLng], 13);
+
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+      }).addTo(map);
+
+      // Re-add Zoom control at top right
+      L.control.zoom({ position: 'topright' }).addTo(map);
+
+      // User Marker
+      const userMarker = L.circleMarker([userLat, userLng], {
+        color: '#FB3640',
+        fillColor: '#FB3640',
+        fillOpacity: 1,
+        radius: 10
+      }).addTo(map).bindPopup("<b>Your Live Position</b>");
+
+      // 4. Dynamic Disaster Overlay & Radius Circle from highest-severity DISASTER_ALERTS item
+      const topCard = document.getElementById("map-top-card");
+      if (typeof DISASTER_ALERTS !== "undefined" && DISASTER_ALERTS.length > 0) {
+        const severityRank = { "Critical": 3, "Warning": 2, "Info": 1 };
+        const sortedAlerts = [...DISASTER_ALERTS].sort((a, b) => (severityRank[b.severity] || 0) - (severityRank[a.severity] || 0));
+        const topAlert = sortedAlerts[0];
+
+        if (topAlert && topAlert.coordinates) {
+          topCard.style.display = "block";
+          document.getElementById("top-card-badge").textContent = `${topAlert.severity.toUpperCase()} DISASTER ZONE`;
+          document.getElementById("top-card-radius").textContent = `Radius: ${topAlert.affectedRadiusKm || 5.5} km`;
+          document.getElementById("top-card-title").textContent = topAlert.title;
+          document.getElementById("top-card-desc").textContent = topAlert.description;
+
+          // Draw Danger Circle matching exact affectedRadiusKm in meters
+          const radiusMeters = (topAlert.affectedRadiusKm || 5.5) * 1000;
+          L.circle([topAlert.coordinates.lat, topAlert.coordinates.lng], {
+            color: '#FB3640',
+            fillColor: '#FB3640',
+            fillOpacity: 0.18,
+            radius: radiusMeters
+          }).addTo(map).bindPopup(`<b>${topAlert.title}</b><br>Hazard Radius: ${topAlert.affectedRadiusKm} km`);
+        } else {
+          topCard.style.display = "none";
+        }
+      } else {
+        topCard.style.display = "none";
+      }
+
+      // Render Safe Zones Markers
+      if (typeof SAFE_ZONES !== "undefined") {
+        SAFE_ZONES.forEach(zone => {
+          let color = "#10B981"; // Safe / Shelter / Hospital green
+          if (zone.type === "hospital") color = "#3B82F6";
+          if (zone.type === "police") color = "#6366F1";
+          if (zone.type === "fire") color = "#F59E0B";
+
+          L.circleMarker([zone.coordinates.lat, zone.coordinates.lng], {
+            color: color,
+            fillColor: color,
+            fillOpacity: 0.85,
+            radius: 8
+          }).addTo(map).bindPopup(`
+            <b>${zone.name}</b><br>
+            Type: ${zone.type.toUpperCase()}<br>
+            Status: ${zone.status}<br>
+            Phone: ${zone.phone}
+          `);
+        });
+      }
+
+      // Render Disaster Alerts Markers
+      if (typeof DISASTER_ALERTS !== "undefined") {
+        DISASTER_ALERTS.forEach(alert => {
+          if (alert.coordinates) {
+            L.circleMarker([alert.coordinates.lat, alert.coordinates.lng], {
+              color: '#FB3640',
+              fillColor: '#FB3640',
+              fillOpacity: 0.9,
+              radius: 9
+            }).addTo(map).bindPopup(`
+              <b style="color: #FB3640;">⚠️ ${alert.title}</b><br>
+              Severity: ${alert.severity}<br>
+              ${alert.description}
+            `);
+          }
+        });
+      }
+
+      // 5. Invalidate map size after page visibility is restored
+      setTimeout(() => {
+        if (map) map.invalidateSize();
+      }, 350);
+
+      window.addEventListener("resize", () => {
+        if (map) map.invalidateSize();
+      });
+
+      // Recenter button listener
+      document.getElementById("btn-recenter-map").addEventListener("click", () => {
+        map.setView([userLat, userLng], 14, { animate: true });
+        userMarker.openPopup();
+      });
+    });
+  </script>
+</body>
+</html>

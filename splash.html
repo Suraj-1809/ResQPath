@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ResQPath — Intelligent Disaster Management System</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .splash-wrapper {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 40px 20px;
+      text-align: center;
+    }
+
+    .splash-hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin-top: auto;
+      margin-bottom: auto;
+    }
+
+    .splash-logo-ring {
+      width: 120px;
+      height: 120px;
+      border-radius: var(--radius-full);
+      background: radial-gradient(circle, #FB3640 0%, #A0151C 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3.5rem;
+      box-shadow: 0 0 35px rgba(251, 54, 64, 0.5);
+      margin-bottom: 24px;
+      animation: sos-pulse 2.2s infinite;
+    }
+
+    .splash-title {
+      font-size: 2.1rem;
+      font-weight: 900;
+      color: var(--text-main);
+      letter-spacing: -0.5px;
+      margin-bottom: 10px;
+    }
+
+    .splash-tagline {
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      max-width: 320px;
+      line-height: 1.5;
+    }
+
+    .splash-actions {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <main class="splash-wrapper">
+      <!-- App Brand Hero -->
+      <div class="splash-hero">
+        <div class="splash-logo-ring">
+          🚨
+        </div>
+        <h1 class="splash-title">ResQPath</h1>
+        <p class="splash-tagline">
+          Intelligent Disaster Management & Rapid Response Emergency System.
+        </p>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="splash-actions mb-2">
+        <a href="signup.html" class="btn btn-primary btn-block btn-lg">
+          Get Started
+        </a>
+        <a href="signin.html" class="btn btn-outline btn-block btn-lg">
+          Sign In
+        </a>
+      </div>
+    </main>
+  </div>
+
+  <!-- External Supabase SDK & App Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/data.js"></script>
+  <script src="js/script.js"></script>
+  <script src="js/supabase-client.js"></script>
+</body>
+</html>

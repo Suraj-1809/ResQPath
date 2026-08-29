@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — ResQPath</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header Bar -->
+    <header class="header-bar">
+      <div class="header-title">
+        <span class="brand-logo">🚨</span>
+        <span>ResQPath</span>
+      </div>
+      <div class="header-actions">
+        <a href="splash.html" class="icon-btn" title="Back to Start">✕</a>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="main-content flex-col gap-4">
+      <div class="mt-4 text-center">
+        <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--text-main);">Welcome Back</h1>
+        <p class="text-muted" style="font-size: 0.88rem; margin-top: 4px;">
+          Sign in to access your emergency profile and real-time alerts.
+        </p>
+      </div>
+
+      <!-- Inline Error Banner -->
+      <div id="signin-error-banner" class="card hidden" style="background-color: var(--color-danger-bg); border-color: rgba(251, 54, 64, 0.4); padding: 12px;">
+        <p id="signin-error-text" class="text-danger text-bold" style="font-size: 0.85rem; margin: 0;"></p>
+      </div>
+
+      <!-- Sign In Form -->
+      <form id="signin-form" class="card flex-col gap-3" novalidate>
+        <div class="form-group">
+          <label for="signin-email" class="form-label">Email Address</label>
+          <input type="email" id="signin-email" class="form-control" placeholder="name@example.com" required>
+        </div>
+
+        <div class="form-group">
+          <div class="flex-between mb-1">
+            <label for="signin-password" class="form-label m-0">Password</label>
+            <a href="forgot-password.html" class="text-accent" style="font-size: 0.78rem; text-decoration: none;">Forgot Password?</a>
+          </div>
+          <input type="password" id="signin-password" class="form-control" placeholder="••••••••" required>
+        </div>
+
+        <button type="submit" id="btn-submit-signin" class="btn btn-primary btn-block mt-2">
+          Sign In to ResQPath
+        </button>
+      </form>
+
+      <!-- Footer Link -->
+      <div class="text-center mb-4">
+        <span class="text-muted" style="font-size: 0.88rem;">Don't have an account? </span>
+        <a href="signup.html" class="text-accent text-bold" style="font-size: 0.88rem; text-decoration: none;">Sign Up</a>
+      </div>
+    </main>
+  </div>
+
+  <!-- External Supabase SDK & App Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/data.js"></script>
+  <script src="js/script.js"></script>
+  <script src="js/supabase-client.js"></script>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const form = document.getElementById("signin-form");
+      const errorBanner = document.getElementById("signin-error-banner");
+      const errorText = document.getElementById("signin-error-text");
+      const submitBtn = document.getElementById("btn-submit-signin");
+
+      const emailInput = document.getElementById("signin-email");
+      const passwordInput = document.getElementById("signin-password");
+
+      function showError(msg) {
+        errorText.textContent = msg;
+        errorBanner.classList.remove("hidden");
+        ResQToast.show(msg, "error");
+      }
+
+      function hideError() {
+        errorBanner.classList.add("hidden");
+        errorText.textContent = "";
+      }
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        hideError();
+
+        const email = emailInput.value.trim();
+        const password = passwordInput.value;
+
+        if (!email || !password) {
+          showError("Please enter both email and password.");
+          return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Authenticating...";
+
+        try {
+          const { data, error } = await ResQAuth.signIn(email, password);
+
+          if (error) {
+            showError(error.message || "Invalid credentials. Please try again.");
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Sign In to ResQPath";
+            return;
+          }
+
+          ResQToast.show("Signed in successfully!", "success");
+
+          // Save email to profile if available
+          if (data && data.user) {
+            const profile = ResQStore.getProfile();
+            ResQStore.saveProfile({
+              ...profile,
+              email: data.user.email,
+              name: data.user.user_metadata?.full_name || profile.name
+            });
+          }
+
+          setTimeout(() => {
+            window.location.href = "index.html";
+          }, 500);
+
+        } catch (err) {
+          console.error("Sign in error:", err);
+          showError("An unexpected error occurred during sign in.");
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Sign In to ResQPath";
+        }
+      });
+    });
+  </script>
+</body>
+</html>

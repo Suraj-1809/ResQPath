@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign Up — ResQPath</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header Bar -->
+    <header class="header-bar">
+      <div class="header-title">
+        <span class="brand-logo">🚨</span>
+        <span>ResQPath</span>
+      </div>
+      <div class="header-actions">
+        <a href="splash.html" class="icon-btn" title="Back to Start">✕</a>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="main-content flex-col gap-4">
+      <div class="mt-2 text-center">
+        <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--text-main);">Create Account</h1>
+        <p class="text-muted" style="font-size: 0.88rem; margin-top: 4px;">
+          Join ResQPath emergency network to request aid and receive critical alerts.
+        </p>
+      </div>
+
+      <!-- Inline Error Banner -->
+      <div id="signup-error-banner" class="card hidden" style="background-color: var(--color-danger-bg); border-color: rgba(251, 54, 64, 0.4); padding: 12px;">
+        <p id="signup-error-text" class="text-danger text-bold" style="font-size: 0.85rem; margin: 0;"></p>
+      </div>
+
+      <!-- Sign Up Form -->
+      <form id="signup-form" class="card flex-col gap-3" novalidate>
+        <div class="form-group" id="group-fullname">
+          <label for="fullname" class="form-label">Full Name</label>
+          <input type="text" id="fullname" class="form-control" placeholder="e.g. Sarah Jenkins" required>
+        </div>
+
+        <div class="form-group" id="group-email">
+          <label for="email" class="form-label">Email Address</label>
+          <input type="email" id="email" class="form-control" placeholder="name@example.com" required>
+        </div>
+
+        <div class="form-group" id="group-password">
+          <label for="password" class="form-label">Password (min. 6 characters)</label>
+          <input type="password" id="password" class="form-control" placeholder="••••••••" required minlength="6">
+        </div>
+
+        <div class="form-group" id="group-confirm-password">
+          <label for="confirm-password" class="form-label">Confirm Password</label>
+          <input type="password" id="confirm-password" class="form-control" placeholder="••••••••" required>
+        </div>
+
+        <button type="submit" id="btn-submit-signup" class="btn btn-primary btn-block mt-2">
+          Create Emergency Account
+        </button>
+      </form>
+
+      <!-- Footer Link -->
+      <div class="text-center mb-4">
+        <span class="text-muted" style="font-size: 0.88rem;">Already registered? </span>
+        <a href="signin.html" class="text-accent text-bold" style="font-size: 0.88rem; text-decoration: none;">Sign In</a>
+      </div>
+    </main>
+  </div>
+
+  <!-- External Supabase SDK & App Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/data.js"></script>
+  <script src="js/script.js"></script>
+  <script src="js/supabase-client.js"></script>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const form = document.getElementById("signup-form");
+      const errorBanner = document.getElementById("signup-error-banner");
+      const errorText = document.getElementById("signup-error-text");
+      const submitBtn = document.getElementById("btn-submit-signup");
+
+      const fullnameInput = document.getElementById("fullname");
+      const emailInput = document.getElementById("email");
+      const passwordInput = document.getElementById("password");
+      const confirmInput = document.getElementById("confirm-password");
+
+      function showError(msg) {
+        errorText.textContent = msg;
+        errorBanner.classList.remove("hidden");
+        ResQToast.show(msg, "error");
+      }
+
+      function hideError() {
+        errorBanner.classList.add("hidden");
+        errorText.textContent = "";
+      }
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        hideError();
+
+        const fullname = fullnameInput.value.trim();
+        const email = emailInput.value.trim();
+        const password = passwordInput.value;
+        const confirm = confirmInput.value;
+
+        // Validation Checks
+        if (!fullname || !email || !password || !confirm) {
+          showError("Please fill out all required fields.");
+          return;
+        }
+
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(email)) {
+          showError("Please enter a valid email address.");
+          emailInput.focus();
+          return;
+        }
+
+        if (password.length < 6) {
+          showError("Password must be at least 6 characters long.");
+          passwordInput.focus();
+          return;
+        }
+
+        if (password !== confirm) {
+          showError("Passwords do not match. Please re-enter.");
+          confirmInput.focus();
+          return;
+        }
+
+        // Disable submit button during processing
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Creating Account...";
+
+        try {
+          const { data, error } = await ResQAuth.signUp(fullname, email, password);
+
+          if (error) {
+            showError(error.message || "Failed to create account. Please try again.");
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Create Emergency Account";
+            return;
+          }
+
+          // Save name into local profile store
+          const currentProfile = ResQStore.getProfile();
+          ResQStore.saveProfile({
+            ...currentProfile,
+            name: fullname,
+            email: email
+          });
+
+          ResQToast.show("Account created successfully!", "success");
+
+          // Redirect to onboarding walkthrough
+          setTimeout(() => {
+            window.location.href = "onboarding.html";
+          }, 600);
+
+        } catch (err) {
+          console.error("Signup handler error:", err);
+          showError("An unexpected error occurred. Please try again.");
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Create Emergency Account";
+        }
+      });
+    });
+  </script>
+</body>
+</html>

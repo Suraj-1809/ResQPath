@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>document.documentElement.style.visibility = 'hidden';</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Welcome to ResQPath — Onboarding</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .onboarding-slider {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .slides-wrapper {
+      display: flex;
+      width: 300%;
+      height: 100%;
+      transition: transform 0.35s cubic-bezier(0.25, 1, 0.5, 1);
+    }
+
+    .slide-item {
+      width: 33.3333%;
+      padding: 16px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .slide-icon-wrapper {
+      width: 110px;
+      height: 110px;
+      border-radius: var(--radius-full);
+      background-color: var(--bg-surface-card);
+      border: 2px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3.2rem;
+      margin-bottom: 24px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    }
+
+    .dots-indicator {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: 16px 0;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: var(--radius-full);
+      background-color: var(--border-color);
+      transition: all var(--transition-fast);
+      cursor: pointer;
+    }
+
+    .dot.active {
+      width: 24px;
+      background-color: var(--primary-red);
+    }
+
+    .slide-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 8px;
+    }
+
+    .slide-description {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      max-width: 290px;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header Bar -->
+    <header class="header-bar flex-between">
+      <div class="header-title">
+        <span class="brand-logo">🚨</span>
+        <span>ResQPath</span>
+      </div>
+      <button id="btn-skip-onboarding" class="text-muted text-bold" style="background:none; border:none; font-size:0.85rem; cursor:pointer;">
+        Skip
+      </button>
+    </header>
+
+    <!-- Main Carousel Content -->
+    <main class="main-content p-0" style="display: flex; flex-direction: column;">
+      <div id="slider-container" class="onboarding-slider">
+        <div id="slides-wrapper" class="slides-wrapper">
+
+          <!-- Slide 1: SOS Emergency System -->
+          <div class="slide-item">
+            <div class="slide-icon-wrapper" style="border-color: var(--primary-red);">
+              <span>🚨</span>
+            </div>
+            <h2 id="welcome-heading" class="slide-title">Instant SOS Dispatch</h2>
+            <p class="slide-description">
+              Press & hold the SOS button for 1.5 seconds to immediately broadcast your live location to local emergency services and trusted contacts.
+            </p>
+          </div>
+
+          <!-- Slide 2: Safe Route Navigator -->
+          <div class="slide-item">
+            <div class="slide-icon-wrapper" style="border-color: var(--color-safe);">
+              <span>🗺️</span>
+            </div>
+            <h2 class="slide-title">Safest Route Navigator</h2>
+            <p class="slide-description">
+              Avoid flood zones, landslips, and road closures with real-time risk-aware navigation to nearby elevated disaster shelters.
+            </p>
+          </div>
+
+          <!-- Slide 3: Community Volunteers -->
+          <div class="slide-item">
+            <div class="slide-icon-wrapper" style="border-color: var(--color-info);">
+              <span>🤝</span>
+            </div>
+            <h2 class="slide-title">Community Response</h2>
+            <p class="slide-description">
+              Connect with verified neighborhood volunteers, request targeted supplies, and receive instant emergency broadcast warnings.
+            </p>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Controls Footer Area -->
+      <div class="p-3 flex-col gap-2" style="background-color: var(--bg-surface-elevated); border-top: 1px solid var(--border-color);">
+        <!-- Dots Indicator -->
+        <div class="dots-indicator">
+          <span class="dot active" data-index="0"></span>
+          <span class="dot" data-index="1"></span>
+          <span class="dot" data-index="2"></span>
+        </div>
+
+        <!-- Action Button -->
+        <button id="btn-next-slide" class="btn btn-primary btn-block btn-lg mt-1">
+          Next Step →
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <!-- External Supabase SDK & App Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/data.js"></script>
+  <script src="js/script.js"></script>
+  <script src="js/supabase-client.js"></script>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      // 1. Enforce Protected Route Guard
+      await requireAuth();
+
+      const profile = ResQStore.getProfile();
+      const welcomeHeading = document.getElementById("welcome-heading");
+      if (profile && profile.name) {
+        welcomeHeading.textContent = `Welcome, ${profile.name}!`;
+      }
+
+      let currentSlide = 0;
+      const totalSlides = 3;
+
+      const slidesWrapper = document.getElementById("slides-wrapper");
+      const sliderContainer = document.getElementById("slider-container");
+      const dots = document.querySelectorAll(".dot");
+      const nextBtn = document.getElementById("btn-next-slide");
+      const skipBtn = document.getElementById("btn-skip-onboarding");
+
+      function updateSlide(index) {
+        currentSlide = index;
+        slidesWrapper.style.transform = `translateX(-${(100 / totalSlides) * currentSlide}%)`;
+
+        dots.forEach((dot, idx) => {
+          if (idx === currentSlide) {
+            dot.classList.add("active");
+          } else {
+            dot.classList.remove("active");
+          }
+        });
+
+        if (currentSlide === totalSlides - 1) {
+          nextBtn.textContent = "Get Started Now 🚀";
+          nextBtn.classList.remove("btn-primary");
+          nextBtn.classList.add("btn-safe");
+        } else {
+          nextBtn.textContent = "Next Step →";
+          nextBtn.classList.remove("btn-safe");
+          nextBtn.classList.add("btn-primary");
+        }
+      }
+
+      function finishOnboarding() {
+        ResQStore.setOnboardingComplete(true);
+        ResQToast.show("Welcome to ResQPath Emergency Network!", "success");
+        setTimeout(() => {
+          window.location.href = "index.html";
+        }, 400);
+      }
+
+      // Tap-to-advance listeners
+      nextBtn.addEventListener("click", () => {
+        if (currentSlide < totalSlides - 1) {
+          updateSlide(currentSlide + 1);
+        } else {
+          finishOnboarding();
+        }
+      });
+
+      skipBtn.addEventListener("click", () => {
+        finishOnboarding();
+      });
+
+      dots.forEach(dot => {
+        dot.addEventListener("click", (e) => {
+          const idx = parseInt(e.target.getAttribute("data-index"), 10);
+          updateSlide(idx);
+        });
+      });
+
+      // Touch Swipe Gesture Support
+      let touchStartX = 0;
+      let touchEndX = 0;
+      const minSwipeDistance = 40;
+
+      sliderContainer.addEventListener("touchstart", (e) => {
+        touchStartX = e.changedTouches[0].screenX;
+      }, { passive: true });
+
+      sliderContainer.addEventListener("touchend", (e) => {
+        touchEndX = e.changedTouches[0].screenX;
+        handleSwipe();
+      }, { passive: true });
+
+      function handleSwipe() {
+        const deltaX = touchEndX - touchStartX;
+        if (Math.abs(deltaX) > minSwipeDistance) {
+          if (deltaX < 0 && currentSlide < totalSlides - 1) {
+            // Swipe Left -> Next slide
+            updateSlide(currentSlide + 1);
+          } else if (deltaX > 0 && currentSlide > 0) {
+            // Swipe Right -> Previous slide
+            updateSlide(currentSlide - 1);
+          }
+        }
+      }
+    });
+  </script>
+</body>
+</html>

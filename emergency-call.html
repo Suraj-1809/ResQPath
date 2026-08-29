@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>document.documentElement.style.visibility = 'hidden';</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Emergency Helplines — ResQPath</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .dialer-hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      text-align: center;
+      background: radial-gradient(circle at 50% 40%, rgba(251, 54, 64, 0.15) 0%, rgba(0, 15, 8, 0) 70%);
+    }
+
+    .main-dial-btn {
+      width: 110px;
+      height: 110px;
+      border-radius: var(--radius-full);
+      background: radial-gradient(circle, #FB3640 0%, #C71C25 100%);
+      border: 3px solid #FFFFFF;
+      color: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      box-shadow: 0 0 35px rgba(251, 54, 64, 0.6);
+      animation: sos-pulse 2s infinite;
+      margin-bottom: 16px;
+      transition: transform var(--transition-fast);
+    }
+
+    .main-dial-btn:active {
+      transform: scale(0.92);
+    }
+
+    .helpline-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .helpline-card {
+      background-color: var(--bg-surface-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-main);
+      transition: border-color var(--transition-fast), transform var(--transition-fast);
+    }
+
+    .helpline-card:hover {
+      border-color: var(--primary-red);
+      transform: translateY(-2px);
+    }
+
+    .helpline-number {
+      font-size: 1.3rem;
+      font-weight: 900;
+      color: var(--primary-red);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header Bar -->
+    <header class="header-bar">
+      <div class="header-title">
+        <span class="brand-logo">📞</span>
+        <span>Emergency Helplines</span>
+      </div>
+      <div class="header-actions">
+        <button id="btn-cancel-call" class="icon-btn" title="Cancel & Return">✕</button>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="main-content flex-col gap-3">
+
+      <!-- Main SOS 112 Call Hero -->
+      <div class="dialer-hero card">
+        <a href="tel:112" class="main-dial-btn">
+          <span style="font-size: 2.2rem; line-height: 1;">📞</span>
+          <span style="font-size: 0.82rem; font-weight: 900; margin-top: 4px;">DIAL 112</span>
+        </a>
+        <h2 style="font-size: 1.3rem; font-weight: 800; color: var(--text-main); margin-bottom: 4px;">
+          National Emergency SOS
+        </h2>
+        <p class="text-secondary" style="font-size: 0.85rem; max-width: 280px;">
+          Tap big SOS icon to instantly dial 112 National Emergency Hotline (Police, Medical, Fire).
+        </p>
+      </div>
+
+      <!-- Quick Dial Helpline Grid -->
+      <div class="mt-1">
+        <div class="flex-between mb-2">
+          <h3 class="card-title" style="font-size: 0.95rem;">Direct Department Lines</h3>
+          <span class="badge badge-safe">24x7 ACTIVE</span>
+        </div>
+
+        <div class="helpline-grid">
+          <!-- Police 100 -->
+          <a href="tel:100" class="helpline-card">
+            <div>
+              <span style="font-size: 1.5rem; display: block; margin-bottom: 4px;">👮</span>
+              <span class="text-bold" style="font-size: 0.88rem;">Police Control</span>
+              <p class="text-muted" style="font-size: 0.74rem;">Crime, security & urgent safety</p>
+            </div>
+            <div class="flex-between">
+              <span class="helpline-number">100</span>
+              <span class="btn btn-primary btn-sm" style="padding: 4px 10px;">Call</span>
+            </div>
+          </a>
+
+          <!-- Medical 102 -->
+          <a href="tel:102" class="helpline-card">
+            <div>
+              <span style="font-size: 1.5rem; display: block; margin-bottom: 4px;">🚑</span>
+              <span class="text-bold" style="font-size: 0.88rem;">Ambulance</span>
+              <p class="text-muted" style="font-size: 0.74rem;">Medical triage & patient dispatch</p>
+            </div>
+            <div class="flex-between">
+              <span class="helpline-number">102</span>
+              <span class="btn btn-primary btn-sm" style="padding: 4px 10px;">Call</span>
+            </div>
+          </a>
+
+          <!-- Fire 101 -->
+          <a href="tel:101" class="helpline-card">
+            <div>
+              <span style="font-size: 1.5rem; display: block; margin-bottom: 4px;">🚒</span>
+              <span class="text-bold" style="font-size: 0.88rem;">Fire Rescue</span>
+              <p class="text-muted" style="font-size: 0.74rem;">Fire hazards & entrapment</p>
+            </div>
+            <div class="flex-between">
+              <span class="helpline-number">101</span>
+              <span class="btn btn-primary btn-sm" style="padding: 4px 10px;">Call</span>
+            </div>
+          </a>
+
+          <!-- NDRF Disaster 1078 -->
+          <a href="tel:1078" class="helpline-card">
+            <div>
+              <span style="font-size: 1.5rem; display: block; margin-bottom: 4px;">🌊</span>
+              <span class="text-bold" style="font-size: 0.88rem;">Disaster Control</span>
+              <p class="text-muted" style="font-size: 0.74rem;">Flood & cyclone rescue</p>
+            </div>
+            <div class="flex-between">
+              <span class="helpline-number">1078</span>
+              <span class="btn btn-primary btn-sm" style="padding: 4px 10px;">Call</span>
+            </div>
+          </a>
+
+          <!-- Women Helpline 1091 -->
+          <a href="tel:1091" class="helpline-card">
+            <div>
+              <span style="font-size: 1.5rem; display: block; margin-bottom: 4px;">👩</span>
+              <span class="text-bold" style="font-size: 0.88rem;">Women Helpline</span>
+              <p class="text-muted" style="font-size: 0.74rem;">Women emergency & rescue</p>
+            </div>
+            <div class="flex-between">
+              <span class="helpline-number">1091</span>
+              <span class="btn btn-primary btn-sm" style="padding: 4px 10px;">Call</span>
+            </div>
+          </a>
+
+          <!-- Senior Citizens 14567 -->
+          <a href="tel:14567" class="helpline-card">
+            <div>
+              <span style="font-size: 1.5rem; display: block; margin-bottom: 4px;">🧑‍🦯</span>
+              <span class="text-bold" style="font-size: 0.88rem;">Senior Helpline</span>
+              <p class="text-muted" style="font-size: 0.74rem;">Elderly evacuation & aid</p>
+            </div>
+            <div class="flex-between">
+              <span class="helpline-number">14567</span>
+              <span class="btn btn-primary btn-sm" style="padding: 4px 10px;">Call</span>
+            </div>
+          </a>
+        </div>
+      </div>
+
+      <!-- Cancel Action Bar -->
+      <div class="mt-2 mb-3 text-center">
+        <button id="btn-return-home" class="btn btn-outline btn-block">
+          ← Return to Dashboard
+        </button>
+      </div>
+
+    </main>
+
+    <!-- Fixed Bottom Navigation Bar -->
+    <nav class="bottom-nav">
+      <a href="index.html" class="nav-item">
+        <span class="nav-icon">🏠</span>
+        <span>Home</span>
+      </a>
+      <a href="nearby-services.html" class="nav-item">
+        <span class="nav-icon">🏥</span>
+        <span>Services</span>
+      </a>
+      
+      <!-- Floating SOS Button -->
+      <div class="sos-nav-wrapper">
+        <button class="sos-nav-btn" title="Press and hold 1.5s for SOS">SOS</button>
+      </div>
+
+      <a href="alerts.html" class="nav-item">
+        <span class="nav-icon">⚡</span>
+        <span>Alerts</span>
+      </a>
+      <a href="need-help.html" class="nav-item">
+        <span class="nav-icon">🤝</span>
+        <span>Community</span>
+      </a>
+    </nav>
+  </div>
+
+  <!-- External SDKs & App Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/data.js"></script>
+  <script src="js/script.js"></script>
+  <script src="js/supabase-client.js"></script>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      // 1. Route Guard
+      await requireAuth();
+
+      // 2. Handle Cancel / Back Navigation
+      function returnBack() {
+        if (window.history.length > 1) {
+          window.history.back();
+        } else {
+          window.location.href = "index.html";
+        }
+      }
+
+      document.getElementById("btn-cancel-call").addEventListener("click", returnBack);
+      document.getElementById("btn-return-home").addEventListener("click", returnBack);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>document.documentElement.style.visibility = 'hidden';</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Help Request Status — ResQPath</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .status-pulse-circle {
+      width: 14px;
+      height: 14px;
+      border-radius: var(--radius-full);
+      background-color: var(--color-warning);
+      box-shadow: 0 0 10px var(--color-warning);
+      animation: sos-pulse 1.8s infinite;
+      display: inline-block;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header Bar -->
+    <header class="header-bar">
+      <div class="header-title">
+        <span class="brand-logo">📡</span>
+        <span>Broadcast Status</span>
+      </div>
+      <div class="header-actions">
+        <a href="index.html" class="icon-btn" title="Back to Home">✕</a>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="main-content flex-col gap-3">
+
+      <!-- Active Help Request Banner -->
+      <div class="card mt-1" style="border-left: 4px solid var(--color-warning);">
+        <div class="card-header">
+          <div class="flex-center gap-2">
+            <span class="status-pulse-circle"></span>
+            <span class="badge badge-warning">DISPATCHING AID</span>
+          </div>
+          <span id="elapsed-time-display" class="text-bold text-accent" style="font-size: 0.82rem;">Requested just now</span>
+        </div>
+        <h2 id="req-category-title" class="card-title mt-1" style="font-size: 1.15rem; color: var(--text-main);">
+          Medical Assistance Request
+        </h2>
+        <p id="req-status-line" class="text-muted mt-1" style="font-size: 0.84rem;">
+          Waiting for nearby verified volunteers to respond...
+        </p>
+
+        <div class="card-footer mt-2" style="padding-top: 10px;">
+          <button id="btn-cancel-request" class="btn btn-outline btn-sm w-full">
+            Cancel Help Request
+          </button>
+        </div>
+      </div>
+
+      <!-- Responders Counter Card -->
+      <div class="card text-center p-3" style="background: linear-gradient(135deg, #10241b 0%, #081610 100%);">
+        <span style="font-size: 2.2rem; display: block; margin-bottom: 4px;">📡</span>
+        <h3 style="font-size: 1.1rem; font-weight: 800; color: var(--color-safe);">3 Responders Notified</h3>
+        <p class="text-muted" style="font-size: 0.8rem; margin-top: 2px;">
+          Emergency broadcast active within 5.0 km radius. Nearby volunteers have received your GPS coordinates.
+        </p>
+      </div>
+
+      <!-- Help Details Summary Card -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title" style="font-size: 0.9rem;">Request Details</span>
+          <span id="req-id-badge" class="tag">REQ-1001</span>
+        </div>
+        <div class="card-body">
+          <p class="text-muted mb-1" style="font-size: 0.78rem;">SPECIFIC NOTES:</p>
+          <p id="req-notes-text" class="text-main text-bold" style="font-size: 0.88rem; background-color: var(--bg-surface-elevated); padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
+            No specific notes provided.
+          </p>
+        </div>
+      </div>
+
+      <!-- Emergency Location Card -->
+      <div class="card mb-3">
+        <div class="card-header">
+          <span class="card-title" style="font-size: 0.9rem;">📍 Broadcasted GPS Position</span>
+          <span class="badge badge-safe">LOCKED</span>
+        </div>
+        <p id="req-coords-display" class="text-bold text-accent" style="font-size: 0.88rem;">Lat: 12.9716, Lng: 77.5946</p>
+        <p class="text-muted" style="font-size: 0.76rem; margin-top: 2px;">Emergency dispatchers and volunteer responders can see your position.</p>
+      </div>
+
+    </main>
+
+    <!-- Fixed Bottom Navigation Bar -->
+    <nav class="bottom-nav">
+      <a href="index.html" class="nav-item">
+        <span class="nav-icon">🏠</span>
+        <span>Home</span>
+      </a>
+      <a href="nearby-services.html" class="nav-item">
+        <span class="nav-icon">🏥</span>
+        <span>Services</span>
+      </a>
+      
+      <!-- Floating SOS Button -->
+      <div class="sos-nav-wrapper">
+        <button class="sos-nav-btn" title="Press and hold 1.5s for SOS">SOS</button>
+      </div>
+
+      <a href="alerts.html" class="nav-item">
+        <span class="nav-icon">⚡</span>
+        <span>Alerts</span>
+      </a>
+      <a href="need-help.html" class="nav-item active">
+        <span class="nav-icon">🤝</span>
+        <span>Community</span>
+      </a>
+    </nav>
+  </div>
+
+  <!-- External SDKs & App Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/data.js"></script>
+  <script src="js/script.js"></script>
+  <script src="js/supabase-client.js"></script>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      // 1. Enforce Protected Route Guard
+      await requireAuth();
+
+      let elapsedTimer = null;
+
+      // 2. Fetch Latest Request from ResQStore
+      const requests = ResQStore.getHelpRequests();
+      const activeRequests = requests.filter(r => r.status !== "Cancelled");
+      const latestReq = activeRequests.length > 0 ? activeRequests[0] : (requests.length > 0 ? requests[0] : null);
+
+      if (!latestReq) {
+        ResQToast.show("No active help request found.", "info");
+        setTimeout(() => window.location.href = "index.html", 1000);
+        return;
+      }
+
+      // Populate UI with request data
+      document.getElementById("req-category-title").textContent = `${latestReq.category} Request`;
+      document.getElementById("req-id-badge").textContent = latestReq.id || "REQ-ACTIVE";
+      
+      if (latestReq.details) {
+        document.getElementById("req-notes-text").textContent = `"${latestReq.details}"`;
+      } else {
+        document.getElementById("req-notes-text").textContent = "No additional notes provided.";
+      }
+
+      if (latestReq.location && latestReq.location.lat && latestReq.location.lng) {
+        document.getElementById("req-coords-display").textContent = `Lat: ${latestReq.location.lat.toFixed(4)}, Lng: ${latestReq.location.lng.toFixed(4)}`;
+      } else {
+        document.getElementById("req-coords-display").textContent = "Lat: 12.9716, Lng: 77.5946 (Sector 4 Center)";
+      }
+
+      // 3. Live Elapsed Time Calculator
+      function updateElapsedTime() {
+        if (!latestReq.timestamp) return;
+
+        const startTime = new Date(latestReq.timestamp).getTime();
+        const now = Date.now();
+        const diffSecs = Math.floor((now - startTime) / 1000);
+
+        const timeDisplay = document.getElementById("elapsed-time-display");
+        if (!timeDisplay) return;
+
+        if (diffSecs < 60) {
+          timeDisplay.textContent = `Requested ${diffSecs} secs ago`;
+        } else {
+          const mins = Math.floor(diffSecs / 60);
+          timeDisplay.textContent = `Requested ${mins} ${mins === 1 ? 'min' : 'mins'} ago`;
+        }
+      }
+
+      // Initial calculation & interval start
+      updateElapsedTime();
+      elapsedTimer = setInterval(updateElapsedTime, 15000);
+
+      // Cleanup timer on unload
+      window.addEventListener("beforeunload", () => {
+        if (elapsedTimer) clearInterval(elapsedTimer);
+      });
+      window.addEventListener("pagehide", () => {
+        if (elapsedTimer) clearInterval(elapsedTimer);
+      });
+
+      // 4. Cancel Request Handler (Updates status in place, preserving request history)
+      document.getElementById("btn-cancel-request").addEventListener("click", () => {
+        if (elapsedTimer) {
+          clearInterval(elapsedTimer);
+          elapsedTimer = null;
+        }
+
+        const allRequests = ResQStore.getHelpRequests();
+        const updatedRequests = allRequests.map(r => {
+          if (r.id === latestReq.id) {
+            return { ...r, status: "Cancelled" };
+          }
+          return r;
+        });
+
+        ResQStore.setItem(ResQStore.KEYS.HELP_REQUESTS, updatedRequests);
+        ResQToast.show("Help request cancelled.", "info");
+
+        setTimeout(() => {
+          window.location.href = "index.html";
+        }, 400);
+      });
+    });
+  </script>
+</body>
+</html>

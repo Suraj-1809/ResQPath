@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>document.documentElement.style.visibility = 'hidden';</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Request Community Assistance — ResQPath</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .category-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .category-card {
+      background-color: var(--bg-surface-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .category-card:hover, .category-card.selected {
+      border-color: var(--primary-red);
+      background-color: var(--bg-surface-elevated);
+      box-shadow: 0 0 0 2px var(--primary-red-glow);
+    }
+
+    .category-card.selected {
+      border-left: 4px solid var(--primary-red);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header Bar -->
+    <header class="header-bar">
+      <div class="header-title">
+        <span class="brand-logo">🆘</span>
+        <span>Request Help</span>
+      </div>
+      <div class="header-actions">
+        <a href="index.html" class="icon-btn" title="Back to Home">✕</a>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="main-content flex-col gap-3">
+
+      <!-- Title & Description -->
+      <div class="mt-1">
+        <h2 style="font-size: 1.25rem; font-weight: 800; color: var(--text-main);">
+          Need Immediate Assistance?
+        </h2>
+        <p class="text-muted" style="font-size: 0.84rem; margin-top: 2px;">
+          Select your category to alert nearby verified volunteers and emergency dispatchers.
+        </p>
+      </div>
+
+      <!-- Help Category Selector Grid -->
+      <div class="mt-1">
+        <label class="form-label mb-2" style="font-size: 0.9rem;">1. Select Assistance Category</label>
+        <div id="category-grid" class="category-grid">
+          <!-- Rendered dynamically from HELP_CATEGORIES -->
+        </div>
+      </div>
+
+      <!-- Live GPS Location Card -->
+      <div class="card mt-2">
+        <div class="card-header">
+          <span class="card-title" style="font-size: 0.9rem;">2. Emergency Location</span>
+          <span id="loc-status-badge" class="badge badge-safe">GPS ACTIVE</span>
+        </div>
+        <p id="loc-display-text" class="text-bold text-accent" style="font-size: 0.88rem;">Acquiring location...</p>
+        <p class="text-muted" style="font-size: 0.76rem; margin-top: 2px;">Your exact coordinates will be attached to this request.</p>
+      </div>
+
+      <!-- Additional Details Textarea -->
+      <div class="form-group mt-1">
+        <label for="help-details" class="form-label">3. Describe Specific Needs (Optional)</label>
+        <textarea id="help-details" class="form-textarea" placeholder="e.g. Trapped on 2nd floor, need insulin medication, 2 adults 1 infant."></textarea>
+      </div>
+
+      <!-- Nearby Volunteers Preview -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title" style="font-size: 0.88rem;">Nearby Responders Alert Preview</span>
+          <a href="volunteers.html" class="text-accent" style="font-size: 0.78rem; text-decoration: none;">View All →</a>
+        </div>
+        <div id="volunteers-preview-list" class="flex-col gap-2 mt-1">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+
+      <!-- Submit Action Button -->
+      <button id="btn-submit-help" class="btn btn-primary btn-block btn-lg mt-2 mb-4">
+        Broadcast Help Request 🚀
+      </button>
+
+    </main>
+
+    <!-- Fixed Bottom Navigation Bar -->
+    <nav class="bottom-nav">
+      <a href="index.html" class="nav-item">
+        <span class="nav-icon">🏠</span>
+        <span>Home</span>
+      </a>
+      <a href="nearby-services.html" class="nav-item">
+        <span class="nav-icon">🏥</span>
+        <span>Services</span>
+      </a>
+      
+      <!-- Floating SOS Button -->
+      <div class="sos-nav-wrapper">
+        <button class="sos-nav-btn" title="Press and hold 1.5s for SOS">SOS</button>
+      </div>
+
+      <a href="alerts.html" class="nav-item">
+        <span class="nav-icon">⚡</span>
+        <span>Alerts</span>
+      </a>
+      <a href="need-help.html" class="nav-item active">
+        <span class="nav-icon">🤝</span>
+        <span>Community</span>
+      </a>
+    </nav>
+  </div>
+
+  <!-- External SDKs & App Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/data.js"></script>
+  <script src="js/script.js"></script>
+  <script src="js/supabase-client.js"></script>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      // 1. Enforce Protected Route Guard
+      await requireAuth();
+
+      let selectedCategory = null;
+      let userLocation = null;
+
+      // 2. Render Help Categories Grid
+      const gridContainer = document.getElementById("category-grid");
+      const categories = (typeof HELP_CATEGORIES !== "undefined") ? HELP_CATEGORIES : [];
+
+      gridContainer.innerHTML = categories.map((cat, idx) => `
+        <div class="category-card ${idx === 0 ? 'selected' : ''}" data-cat-id="${cat.id}" data-cat-label="${cat.label}">
+          <span style="font-size: 1.8rem;">${cat.icon}</span>
+          <span class="text-bold" style="font-size: 0.88rem;">${cat.label}</span>
+          <span class="text-muted" style="font-size: 0.74rem;">${cat.description}</span>
+        </div>
+      `).join("");
+
+      // Set default selected category
+      if (categories.length > 0) {
+        selectedCategory = categories[0].label;
+      }
+
+      // Card selection click listener
+      const categoryCards = document.querySelectorAll(".category-card");
+      categoryCards.forEach(card => {
+        card.addEventListener("click", () => {
+          categoryCards.forEach(c => c.classList.remove("selected"));
+          card.classList.add("selected");
+          selectedCategory = card.getAttribute("data-cat-label");
+        });
+      });
+
+      // 3. Fetch Geolocation
+      try {
+        const coords = await ResQGeo.getCurrentLocation();
+        userLocation = coords;
+        document.getElementById("loc-display-text").textContent = `Lat: ${coords.lat.toFixed(4)}, Lng: ${coords.lng.toFixed(4)}`;
+      } catch (e) {
+        document.getElementById("loc-display-text").textContent = "GPS Offline (Using Sector 4 Default)";
+        document.getElementById("loc-status-badge").className = "badge badge-warning";
+        document.getElementById("loc-status-badge").textContent = "CACHED GPS";
+      }
+
+      // 4. Render Top 2 Volunteer Responders Preview
+      const volContainer = document.getElementById("volunteers-preview-list");
+      if (typeof VOLUNTEERS !== "undefined") {
+        const availableVolunteers = VOLUNTEERS.filter(v => v.status === "Available").slice(0, 2);
+        volContainer.innerHTML = availableVolunteers.map(v => `
+          <div class="flex-between" style="background-color: var(--bg-surface-elevated); padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
+            <div class="flex-center gap-2">
+              <span style="font-size: 1.2rem;">🧑‍⚕️</span>
+              <div>
+                <span class="text-bold" style="font-size: 0.82rem; display: block;">${v.name}</span>
+                <span class="text-muted" style="font-size: 0.74rem;">${v.role} • 📍 ${v.distanceKm} km</span>
+              </div>
+            </div>
+            <span class="badge badge-safe">ONLINE</span>
+          </div>
+        `).join("");
+      }
+
+      // 5. Submit Help Request Handler
+      document.getElementById("btn-submit-help").addEventListener("click", () => {
+        if (!selectedCategory) {
+          ResQToast.show("Please select an assistance category.", "warning");
+          return;
+        }
+
+        const details = document.getElementById("help-details").value.trim();
+
+        const newRequest = ResQStore.addHelpRequest({
+          category: selectedCategory,
+          details: details,
+          location: userLocation || { lat: 12.9716, lng: 77.5946 },
+          status: "Pending Broadcast"
+        });
+
+        ResQToast.show("Broadcast sent to 3 nearby responders!", "success");
+
+        setTimeout(() => {
+          window.location.href = "help-status.html";
+        }, 500);
+      });
+    });
+  </script>
+</body>
+</html>

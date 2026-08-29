@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>document.documentElement.style.visibility = 'hidden';</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Emergency Contacts — ResQPath</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .contact-avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: var(--radius-full);
+      background-color: var(--bg-surface-elevated);
+      border: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--primary-red);
+    }
+
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(4px);
+      z-index: 150;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 380px;
+      background-color: var(--bg-surface-elevated);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header Bar -->
+    <header class="header-bar">
+      <div class="header-title">
+        <span class="brand-logo">👨‍👩‍👧</span>
+        <span>Emergency Contacts</span>
+      </div>
+      <div class="header-actions">
+        <button id="btn-open-add-modal" class="icon-btn" title="Add Contact">＋</button>
+        <a href="index.html" class="icon-btn" title="Back to Home">✕</a>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="main-content flex-col gap-3">
+      <!-- Title & Add Button -->
+      <div class="flex-between mt-1">
+        <div>
+          <h2 style="font-size: 1.2rem; font-weight: 800; color: var(--text-main);">
+            Personal Safety Network
+          </h2>
+          <p class="text-muted" style="font-size: 0.82rem; margin-top: 2px;">
+            Trusted contacts auto-notified with your GPS location when SOS is triggered.
+          </p>
+        </div>
+      </div>
+
+      <!-- Contacts List Container -->
+      <div id="contacts-container" class="flex-col gap-3">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <button id="btn-add-contact-trigger" class="btn btn-outline btn-block mt-2 mb-4">
+        ＋ Add New Emergency Contact
+      </button>
+
+    </main>
+
+    <!-- Modal for Adding New Contact -->
+    <div id="add-contact-modal" class="modal-overlay">
+      <div class="modal-card">
+        <div class="flex-between mb-3">
+          <h3 class="card-title" style="font-size: 1.1rem;">Add Emergency Contact</h3>
+          <button id="btn-close-modal" class="icon-btn">✕</button>
+        </div>
+
+        <form id="add-contact-form" class="flex-col gap-3" onsubmit="return false;">
+          <div class="form-group">
+            <label for="contact-name" class="form-label">Full Name</label>
+            <input type="text" id="contact-name" class="form-control" placeholder="e.g. Maria Johnson" required>
+          </div>
+
+          <div class="form-group">
+            <label for="contact-phone" class="form-label">Mobile Number</label>
+            <input type="tel" id="contact-phone" class="form-control" placeholder="+1-555-019-2834" required>
+          </div>
+
+          <div class="form-group">
+            <label for="contact-relation" class="form-label">Relationship</label>
+            <select id="contact-relation" class="form-control" required>
+              <option value="Spouse / Partner">Spouse / Partner</option>
+              <option value="Parent">Parent</option>
+              <option value="Sibling">Sibling</option>
+              <option value="Child">Child</option>
+              <option value="Friend">Friend</option>
+              <option value="Neighbor">Neighbor</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div class="flex-between gap-2 mt-2">
+            <button type="button" id="btn-cancel-modal" class="btn btn-outline btn-block">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-block">Save Contact</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Fixed Bottom Navigation Bar -->
+    <nav class="bottom-nav">
+      <a href="index.html" class="nav-item">
+        <span class="nav-icon">🏠</span>
+        <span>Home</span>
+      </a>
+      <a href="nearby-services.html" class="nav-item">
+        <span class="nav-icon">🏥</span>
+        <span>Services</span>
+      </a>
+      
+      <!-- Floating SOS Button -->
+      <div class="sos-nav-wrapper">
+        <button class="sos-nav-btn" title="Press and hold 1.5s for SOS">SOS</button>
+      </div>
+
+      <a href="alerts.html" class="nav-item">
+        <span class="nav-icon">⚡</span>
+        <span>Alerts</span>
+      </a>
+      <a href="need-help.html" class="nav-item">
+        <span class="nav-icon">🤝</span>
+        <span>Community</span>
+      </a>
+    </nav>
+  </div>
+
+  <!-- External SDKs & App Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/data.js"></script>
+  <script src="js/script.js"></script>
+  <script src="js/supabase-client.js"></script>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      // 1. Enforce Protected Route Guard
+      await requireAuth();
+
+      const container = document.getElementById("contacts-container");
+      const modal = document.getElementById("add-contact-modal");
+      const openModalBtn = document.getElementById("btn-open-add-modal");
+      const addContactBtn = document.getElementById("btn-add-contact-trigger");
+      const closeModalBtn = document.getElementById("btn-close-modal");
+      const cancelModalBtn = document.getElementById("btn-cancel-modal");
+      const addForm = document.getElementById("add-contact-form");
+
+      function openModal() {
+        modal.classList.add("open");
+      }
+
+      function closeModal() {
+        modal.classList.remove("open");
+        addForm.reset();
+      }
+
+      openModalBtn.addEventListener("click", openModal);
+      addContactBtn.addEventListener("click", openModal);
+      closeModalBtn.addEventListener("click", closeModal);
+      cancelModalBtn.addEventListener("click", closeModal);
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) closeModal();
+      });
+
+      function getInitials(name) {
+        if (!name) return "C";
+        return name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2);
+      }
+
+      function renderContacts() {
+        container.innerHTML = "";
+        const contacts = ResQStore.getContacts();
+
+        if (contacts.length === 0) {
+          container.innerHTML = `
+            <div class="card text-center p-4">
+              <span style="font-size: 2rem; display: block; margin-bottom: 6px;">👨‍👩‍👧</span>
+              <p class="text-muted mb-2">No emergency contacts added yet.</p>
+              <p style="font-size: 0.78rem; color: var(--text-secondary);">Add family or friends to auto-alert them when SOS is triggered.</p>
+            </div>
+          `;
+          return;
+        }
+
+        contacts.forEach(contact => {
+          const card = document.createElement("div");
+          card.className = "card";
+
+          card.innerHTML = `
+            <div class="card-header">
+              <div class="flex-center gap-2">
+                <div class="contact-avatar">${getInitials(contact.name)}</div>
+                <div>
+                  <span class="card-title" style="font-size: 0.95rem; display: block;">${contact.name}</span>
+                  <span class="tag">${contact.relationship || 'Emergency Contact'}</span>
+                </div>
+              </div>
+              <button class="btn-delete-contact icon-btn text-danger" data-id="${contact.id}" data-name="${contact.name}" title="Delete Contact">🗑️</button>
+            </div>
+
+            <div class="card-body mb-2">
+              <p class="text-bold text-accent" style="font-size: 0.88rem;">📞 ${contact.phone}</p>
+            </div>
+
+            <div class="card-footer">
+              <span class="badge badge-safe">SOS AUTO-ALERT</span>
+              <a href="tel:${contact.phone}" class="btn btn-primary btn-sm">📞 Call ${contact.name.split(" ")[0]}</a>
+            </div>
+          `;
+
+          container.appendChild(card);
+        });
+
+        // 2. Attach Delete Confirmation Event Listeners
+        document.querySelectorAll(".btn-delete-contact").forEach(btn => {
+          btn.addEventListener("click", (e) => {
+            const id = btn.getAttribute("data-id");
+            const name = btn.getAttribute("data-name") || "this contact";
+
+            // CRITICAL DIRECTIVE: Mandatory confirm step before delete
+            if (confirm(`Are you sure you want to remove ${name} from your emergency contacts?`)) {
+              ResQStore.deleteContact(id);
+              ResQToast.show(`${name} removed.`, "info");
+              renderContacts();
+            }
+          });
+        });
+      }
+
+      // 3. Add Contact Form Submission
+      addForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+
+        const name = document.getElementById("contact-name").value.trim();
+        const phone = document.getElementById("contact-phone").value.trim();
+        const relationship = document.getElementById("contact-relation").value;
+
+        if (!name || !phone) {
+          ResQToast.show("Please enter name and phone number.", "warning");
+          return;
+        }
+
+        ResQStore.addContact({ name, phone, relationship });
+        ResQToast.show(`Added ${name} to Emergency Contacts!`, "success");
+        closeModal();
+        renderContacts();
+      });
+
+      // Initial Render
+      renderContacts();
+    });
+  </script>
+</body>
+</html>

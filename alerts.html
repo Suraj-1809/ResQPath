@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>document.documentElement.style.visibility = 'hidden';</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Disaster Alerts — ResQPath</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .filter-tabs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .filter-tab {
+      padding: 7px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      border-radius: var(--radius-full);
+      background-color: var(--bg-surface-card);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .filter-tab.active {
+      background-color: var(--primary-red);
+      border-color: var(--primary-red);
+      color: #FFFFFF;
+    }
+
+    .alert-card-critical {
+      border-left: 4px solid var(--primary-red) !important;
+    }
+
+    .alert-card-warning {
+      border-left: 4px solid var(--color-warning) !important;
+    }
+
+    .alert-card-info {
+      border-left: 4px solid var(--color-info) !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header Bar -->
+    <header class="header-bar">
+      <div class="header-title">
+        <span class="brand-logo">⚡</span>
+        <span>Live Disaster Alerts</span>
+      </div>
+      <div class="header-actions">
+        <a href="index.html" class="icon-btn" title="Back to Home">✕</a>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="main-content flex-col gap-3">
+      <!-- Title & Description -->
+      <div class="mt-1">
+        <h2 style="font-size: 1.25rem; font-weight: 800; color: var(--text-main);">
+          Hazard & Disaster Warnings
+        </h2>
+        <p class="text-muted" style="font-size: 0.84rem; margin-top: 2px;">
+          Real-time weather advisories, structural hazard warnings, and road blockages.
+        </p>
+      </div>
+
+      <!-- Filter Tabs Bar (Category Dimension) -->
+      <div class="filter-tabs">
+        <button class="filter-tab active" data-category="all">All Alerts</button>
+        <button class="filter-tab" data-category="Weather">⛈️ Weather</button>
+        <button class="filter-tab" data-category="Safety">⚠️ Safety</button>
+        <button class="filter-tab" data-category="Traffic">🚧 Traffic</button>
+      </div>
+
+      <!-- Alerts List Container -->
+      <div id="alerts-container" class="flex-col gap-3">
+        <!-- Dynamic Alert Cards Rendered via JS -->
+      </div>
+    </main>
+
+    <!-- Fixed Bottom Navigation Bar -->
+    <nav class="bottom-nav">
+      <a href="index.html" class="nav-item">
+        <span class="nav-icon">🏠</span>
+        <span>Home</span>
+      </a>
+      <a href="nearby-services.html" class="nav-item">
+        <span class="nav-icon">🏥</span>
+        <span>Services</span>
+      </a>
+      
+      <!-- Floating SOS Button -->
+      <div class="sos-nav-wrapper">
+        <button class="sos-nav-btn" title="Press and hold 1.5s for SOS">SOS</button>
+      </div>
+
+      <a href="alerts.html" class="nav-item active">
+        <span class="nav-icon">⚡</span>
+        <span>Alerts</span>
+      </a>
+      <a href="need-help.html" class="nav-item">
+        <span class="nav-icon">🤝</span>
+        <span>Community</span>
+      </a>
+    </nav>
+  </div>
+
+  <!-- External SDKs & App Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/data.js"></script>
+  <script src="js/script.js"></script>
+  <script src="js/supabase-client.js"></script>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      // 1. Enforce Protected Route Guard
+      await requireAuth();
+
+      const container = document.getElementById("alerts-container");
+      const filterTabs = document.querySelectorAll(".filter-tab");
+      let activeCategory = "all";
+      const alertsList = typeof DISASTER_ALERTS !== "undefined" ? DISASTER_ALERTS : [];
+
+      function getCategoryIcon(category) {
+        switch (category) {
+          case "Weather": return "⛈️";
+          case "Safety": return "⚠️";
+          case "Traffic": return "🚧";
+          default: return "📢";
+        }
+      }
+
+      function getSeverityBadge(severity) {
+        if (severity === "Critical") {
+          return `<span class="badge badge-critical">CRITICAL</span>`;
+        } else if (severity === "Warning") {
+          return `<span class="badge badge-warning">WARNING</span>`;
+        } else {
+          return `<span class="badge badge-info">INFO</span>`;
+        }
+      }
+
+      function getSeverityBorderClass(severity) {
+        if (severity === "Critical") return "alert-card-critical";
+        if (severity === "Warning") return "alert-card-warning";
+        return "alert-card-info";
+      }
+
+      function renderAlerts() {
+        container.innerHTML = "";
+
+        const filtered = alertsList.filter(item => {
+          if (activeCategory === "all") return true;
+          return item.category === activeCategory;
+        });
+
+        if (filtered.length === 0) {
+          container.innerHTML = `
+            <div class="card text-center p-4">
+              <p class="text-muted">No active alerts currently reported in this category.</p>
+            </div>
+          `;
+          return;
+        }
+
+        filtered.forEach(alert => {
+          const card = document.createElement("div");
+          card.className = `card ${getSeverityBorderClass(alert.severity)}`;
+
+          card.innerHTML = `
+            <div class="card-header">
+              <div class="flex-center gap-2">
+                <span style="font-size: 1.2rem;">${getCategoryIcon(alert.category)}</span>
+                <span class="tag">${alert.category}</span>
+              </div>
+              ${getSeverityBadge(alert.severity)}
+            </div>
+
+            <h3 class="card-title mb-1" style="font-size: 1rem;">${alert.title}</h3>
+            <p class="card-body mb-2">${alert.description}</p>
+
+            ${alert.actionRequired ? `
+              <div style="background-color: var(--bg-surface-elevated); padding: 8px 12px; border-radius: var(--radius-sm); margin-bottom: 10px; border: 1px solid var(--border-color);">
+                <span class="text-bold text-accent" style="font-size: 0.78rem;">ACTION REQUIRED:</span>
+                <p style="font-size: 0.8rem; color: var(--text-main); margin-top: 2px;">${alert.actionRequired}</p>
+              </div>
+            ` : ''}
+
+            <div class="card-footer">
+              <span class="text-muted">📍 ${alert.location}</span>
+              <span class="text-muted">🕒 ${alert.timestamp}</span>
+            </div>
+          `;
+
+          container.appendChild(card);
+        });
+      }
+
+      // Filter tab click listener
+      filterTabs.forEach(tab => {
+        tab.addEventListener("click", () => {
+          filterTabs.forEach(t => t.classList.remove("active"));
+          tab.classList.add("active");
+          activeCategory = tab.getAttribute("data-category");
+          renderAlerts();
+        });
+      });
+
+      // Initial Render
+      renderAlerts();
+    });
+  </script>
+</body>
+</html>

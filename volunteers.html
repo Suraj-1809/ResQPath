@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>document.documentElement.style.visibility = 'hidden';</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Community Responders — ResQPath</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .volunteer-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-full);
+      background-color: var(--bg-surface-elevated);
+      border: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--primary-red);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header Bar -->
+    <header class="header-bar">
+      <div class="header-title">
+        <span class="brand-logo">🤝</span>
+        <span>Community Volunteers</span>
+      </div>
+      <div class="header-actions">
+        <a href="index.html" class="icon-btn" title="Back to Home">✕</a>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="main-content flex-col gap-3">
+      <!-- Title & Description -->
+      <div class="mt-1">
+        <h2 style="font-size: 1.25rem; font-weight: 800; color: var(--text-main);">
+          Verified Neighborhood Responders
+        </h2>
+        <p class="text-muted" style="font-size: 0.84rem; margin-top: 2px;">
+          Trained civilian volunteers available for medical triage, water rescue & logistics.
+        </p>
+      </div>
+
+      <!-- Volunteers List Container -->
+      <div id="volunteers-container" class="flex-col gap-3">
+        <!-- Dynamic Cards -->
+      </div>
+
+      <!-- Footer Note -->
+      <div class="card text-center p-3 mb-4" style="background-color: var(--bg-surface-elevated); border-color: var(--border-color);">
+        <p class="text-muted" style="font-size: 0.82rem;">
+          💬 <strong>More volunteers may be on the way.</strong> National disaster dispatchers are coordinating extra aid units.
+        </p>
+      </div>
+    </main>
+
+    <!-- Fixed Bottom Navigation Bar -->
+    <nav class="bottom-nav">
+      <a href="index.html" class="nav-item">
+        <span class="nav-icon">🏠</span>
+        <span>Home</span>
+      </a>
+      <a href="nearby-services.html" class="nav-item">
+        <span class="nav-icon">🏥</span>
+        <span>Services</span>
+      </a>
+      
+      <!-- Floating SOS Button -->
+      <div class="sos-nav-wrapper">
+        <button class="sos-nav-btn" title="Press and hold 1.5s for SOS">SOS</button>
+      </div>
+
+      <a href="alerts.html" class="nav-item">
+        <span class="nav-icon">⚡</span>
+        <span>Alerts</span>
+      </a>
+      <a href="need-help.html" class="nav-item active">
+        <span class="nav-icon">🤝</span>
+        <span>Community</span>
+      </a>
+    </nav>
+  </div>
+
+  <!-- External SDKs & App Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/data.js"></script>
+  <script src="js/script.js"></script>
+  <script src="js/supabase-client.js"></script>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      // 1. Enforce Protected Route Guard
+      await requireAuth();
+
+      const container = document.getElementById("volunteers-container");
+      let volunteersList = (typeof VOLUNTEERS !== "undefined") ? [...VOLUNTEERS] : [];
+
+      volunteersList.sort((a, b) => (a.distanceKm || 0) - (b.distanceKm || 0));
+
+      function getStatusBadge(status) {
+        if (status === "Available") return `<span class="badge badge-safe">AVAILABLE</span>`;
+        if (status === "Busy") return `<span class="badge badge-warning">ON DISPATCH</span>`;
+        return `<span class="badge badge-info">OFFLINE</span>`;
+      }
+
+      function getInitials(name) {
+        return name.split(" ").map(n => n[0]).join("").toUpperCase();
+      }
+
+      function renderVolunteers() {
+        container.innerHTML = "";
+
+        volunteersList.forEach(vol => {
+          const card = document.createElement("div");
+          card.className = "card";
+
+          card.innerHTML = `
+            <div class="card-header">
+              <div class="flex-center gap-2">
+                <div class="volunteer-avatar">${getInitials(vol.name)}</div>
+                <div>
+                  <span class="card-title" style="font-size: 0.95rem; display: block;">${vol.name}</span>
+                  <span class="text-muted" style="font-size: 0.76rem;">${vol.role}</span>
+                </div>
+              </div>
+              ${getStatusBadge(vol.status)}
+            </div>
+
+            <div class="card-body mb-2">
+              <div class="flex-between mb-2">
+                <span class="text-bold text-accent" style="font-size: 0.82rem;">📍 ${vol.distanceKm} km away</span>
+                <span class="text-muted" style="font-size: 0.78rem;">★ ${vol.rating || '5.0'} (${vol.completedRescues || 10} Rescues)</span>
+              </div>
+
+              <div>
+                ${(vol.skills || []).map(s => `<span class="tag">${s}</span>`).join(" ")}
+              </div>
+            </div>
+
+            <div class="card-footer">
+              <span class="text-muted" style="font-size: 0.78rem;">ID: ${vol.id}</span>
+              <a href="tel:${vol.phone}" class="btn btn-primary btn-sm">📞 Contact Volunteer</a>
+            </div>
+          `;
+
+          container.appendChild(card);
+        });
+      }
+
+      renderVolunteers();
+    });
+  </script>
+</body>
+</html>

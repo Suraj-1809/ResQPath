@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>document.documentElement.style.visibility = 'hidden';</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ResQPath — Home Dashboard</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    /* Drawer Overlay Styling */
+    .drawer-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(4px);
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .drawer-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer-menu {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 280px;
+      height: 100%;
+      background-color: var(--bg-surface-elevated);
+      border-right: 1px solid var(--border-color);
+      z-index: 210;
+      transform: translateX(-100%);
+      transition: transform 0.25s cubic-bezier(0.25, 1, 0.5, 1);
+      display: flex;
+      flex-direction: column;
+      padding: 20px 16px;
+    }
+
+    .drawer-overlay.open .drawer-menu {
+      transform: translateX(0);
+    }
+
+    .quick-access-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .quick-card {
+      background-color: var(--bg-surface-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+      text-decoration: none;
+      color: var(--text-main);
+      transition: border-color var(--transition-fast), transform var(--transition-fast);
+      cursor: pointer;
+    }
+
+    .quick-card:hover {
+      border-color: var(--primary-red);
+      transform: translateY(-2px);
+    }
+
+    .quick-icon {
+      font-size: 1.8rem;
+    }
+
+    .quick-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .services-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .service-tile {
+      background-color: var(--bg-surface-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-main);
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: border-color var(--transition-fast);
+    }
+
+    .service-tile:hover {
+      border-color: var(--primary-red);
+    }
+
+    .bell-badge {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 16px;
+      height: 16px;
+      background-color: var(--primary-red);
+      color: #FFFFFF;
+      font-size: 0.65rem;
+      font-weight: 800;
+      border-radius: var(--radius-full);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header Bar -->
+    <header class="header-bar">
+      <div class="header-title">
+        <button id="btn-hamburger" class="icon-btn" title="Open Menu">☰</button>
+        <span class="brand-logo">🚨</span>
+        <span>ResQPath</span>
+      </div>
+      <div class="header-actions">
+        <button id="btn-bell" class="icon-btn relative" title="Notifications">
+          🔔
+          <span class="bell-badge">3</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Side Navigation Drawer -->
+    <div id="drawer-overlay" class="drawer-overlay">
+      <div class="drawer-menu">
+        <div class="flex-between mb-4">
+          <div class="flex-col">
+            <span id="drawer-user-name" class="text-bold" style="font-size: 1.05rem;">Emergency User</span>
+            <span id="drawer-user-email" class="text-muted" style="font-size: 0.78rem;">user@example.com</span>
+          </div>
+          <button id="btn-close-drawer" class="icon-btn">✕</button>
+        </div>
+
+        <nav class="flex-col gap-2" style="flex: 1;">
+          <a href="index.html" class="btn btn-outline btn-block text-left" style="justify-content: flex-start;">🏠 Home Dashboard</a>
+          <a href="nearby-services.html" class="btn btn-outline btn-block text-left" style="justify-content: flex-start;">🏥 Nearby Emergency Services</a>
+          <a href="find-safest-area.html" class="btn btn-outline btn-block text-left" style="justify-content: flex-start;">🗺️ Safest Route Navigator</a>
+          <a href="need-help.html" class="btn btn-outline btn-block text-left" style="justify-content: flex-start;">🆘 Request Community Help</a>
+          <a href="alerts.html" class="btn btn-outline btn-block text-left" style="justify-content: flex-start;">⚡ Live Disaster Alerts</a>
+          <a href="emergency-call.html" class="btn btn-outline btn-block text-left" style="justify-content: flex-start;">📞 Emergency Contacts & Helplines</a>
+        </nav>
+
+        <button id="btn-drawer-signout" class="btn btn-danger btn-block mt-4">
+          Sign Out
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Scrollable Content -->
+    <main class="main-content flex-col gap-3">
+
+      <!-- Hero Safety Banner -->
+      <div class="card" style="background: linear-gradient(135deg, #0d251a 0%, #081610 100%); border-color: rgba(16, 185, 129, 0.3);">
+        <div class="card-header">
+          <span class="badge badge-safe">ACTIVE RESCUE NETWORK</span>
+          <span class="text-muted" style="font-size: 0.75rem;">GPS Signal: Strong</span>
+        </div>
+        <h2 data-i18n="hero_title" style="font-size: 1.2rem; font-weight: 800; color: var(--text-main); margin-bottom: 4px;">
+          Your Safety, Our Priority
+        </h2>
+        <p data-i18n="hero_sub" class="text-secondary" style="font-size: 0.85rem;">
+          Real-time hazard monitoring, emergency dispatching, and community response active.
+        </p>
+      </div>
+
+      <!-- Dynamic Highest-Severity Disaster Alert Banner -->
+      <div id="dynamic-alert-banner" class="card" style="border-left: 4px solid var(--primary-red); display: none;">
+        <div class="card-header">
+          <span id="alert-banner-badge" class="badge badge-critical">CRITICAL ALERT</span>
+          <span id="alert-banner-time" class="text-muted" style="font-size: 0.75rem;">Just now</span>
+        </div>
+        <h3 id="alert-banner-title" class="card-title text-danger">Severe Weather Warning</h3>
+        <p id="alert-banner-desc" class="card-body mb-2" style="margin-bottom: 8px;">Flash flood advisory in effect for low lying areas.</p>
+        <div class="card-footer" style="padding-top: 6px;">
+          <span id="alert-banner-location" class="text-muted">Sector 4</span>
+          <a href="alerts.html" class="text-accent text-bold" style="text-decoration: none;">View Details →</a>
+        </div>
+      </div>
+
+      <!-- SOS Status Card (Dynamic Inline Activation/Cancellation) -->
+      <div id="sos-status-card" class="card">
+        <div class="card-header">
+          <span class="badge badge-safe">STANDBY / SAFE</span>
+          <span class="card-title">SOS Status</span>
+        </div>
+        <div class="card-body">
+          <p class="text-muted">Press and hold the red SOS button for 1.5 seconds in an emergency.</p>
+        </div>
+      </div>
+
+      <!-- Quick Access Grid -->
+      <div class="mt-1">
+        <h3 class="card-title mb-2" style="font-size: 0.95rem;">Quick Emergency Services</h3>
+        <div class="quick-access-grid">
+          <!-- 1. Share Location -->
+          <div id="card-share-location" class="quick-card">
+            <span class="quick-icon">📍</span>
+            <span class="quick-title">Share Location</span>
+            <span class="text-muted" style="font-size: 0.75rem;">Send GPS coords</span>
+          </div>
+
+          <!-- 2. Need Emergency Vehicles -->
+          <a href="nearby-services.html" class="quick-card">
+            <span class="quick-icon">🚑</span>
+            <span class="quick-title">Need Vehicles</span>
+            <span class="text-muted" style="font-size: 0.75rem;">Ambulance / Fire</span>
+          </a>
+
+          <!-- 3. Find Safest Area -->
+          <a href="find-safest-area.html" class="quick-card">
+            <span class="quick-icon">🛡️</span>
+            <span class="quick-title">Find Safe Area</span>
+            <span class="text-muted" style="font-size: 0.75rem;">Shelters & routes</span>
+          </a>
+
+          <!-- 4. Need People to Help -->
+          <a href="need-help.html" class="quick-card">
+            <span class="quick-icon">🙋</span>
+            <span class="quick-title">Need Help</span>
+            <span class="text-muted" style="font-size: 0.75rem;">Volunteer support</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Other Services Grid -->
+      <div class="mb-3">
+        <h3 class="card-title mb-2" style="font-size: 0.95rem;">Other Emergency Resources</h3>
+        <div class="services-row">
+          <a href="alerts.html" class="service-tile">
+            <span>⛈️</span> Weather Updates
+          </a>
+          <div id="tile-first-aid" class="service-tile" style="cursor: pointer;">
+            <span>🩹</span> First Aid Guide
+          </div>
+          <a href="emergency-call.html" class="service-tile">
+            <span>📞</span> Helplines (112)
+          </a>
+          <a href="alerts.html" class="service-tile">
+            <span>ℹ️</span> Disaster Info
+          </a>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- Fixed Bottom Navigation Bar -->
+    <nav class="bottom-nav">
+      <a href="index.html" class="nav-item active">
+        <span class="nav-icon">🏠</span>
+        <span data-i18n="nav_home">Home</span>
+      </a>
+      <a href="nearby-services.html" class="nav-item">
+        <span class="nav-icon">🏥</span>
+        <span data-i18n="nav_services">Services</span>
+      </a>
+      
+      <!-- Floating SOS Button -->
+      <div class="sos-nav-wrapper">
+        <button class="sos-nav-btn" title="Press and hold 1.5s for SOS">SOS</button>
+      </div>
+
+      <a href="alerts.html" class="nav-item">
+        <span class="nav-icon">⚡</span>
+        <span data-i18n="nav_alerts">Alerts</span>
+      </a>
+      <a href="need-help.html" class="nav-item">
+        <span class="nav-icon">🤝</span>
+        <span data-i18n="nav_community">Community</span>
+      </a>
+    </nav>
+  </div>
+
+  <!-- External SDKs & App Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/data.js"></script>
+  <script src="js/script.js"></script>
+  <script src="js/supabase-client.js"></script>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      // 1. Enforce Protected Route Guard
+      await requireAuth();
+
+      // 2. Initialize Drawer Menu Controls
+      const hamburgerBtn = document.getElementById("btn-hamburger");
+      const closeDrawerBtn = document.getElementById("btn-close-drawer");
+      const drawerOverlay = document.getElementById("drawer-overlay");
+      const drawerSignout = document.getElementById("btn-drawer-signout");
+      const drawerName = document.getElementById("drawer-user-name");
+      const drawerEmail = document.getElementById("drawer-user-email");
+
+      // Load profile info into drawer
+      const profile = ResQStore.getProfile();
+      if (profile) {
+        drawerName.textContent = profile.name || "Emergency User";
+        drawerEmail.textContent = profile.email || "user@resqpath.org";
+      }
+
+      hamburgerBtn.addEventListener("click", () => drawerOverlay.classList.add("open"));
+      closeDrawerBtn.addEventListener("click", () => drawerOverlay.classList.remove("open"));
+      drawerOverlay.addEventListener("click", (e) => {
+        if (e.target === drawerOverlay) drawerOverlay.classList.remove("open");
+      });
+
+      drawerSignout.addEventListener("click", async () => {
+        await ResQAuth.signOut();
+        ResQToast.show("Signed out.", "info");
+        setTimeout(() => window.location.href = "signin.html", 400);
+      });
+
+      // 3. Render Dynamic Highest-Severity Disaster Alert Banner
+      const alertBanner = document.getElementById("dynamic-alert-banner");
+      if (typeof DISASTER_ALERTS !== "undefined" && DISASTER_ALERTS.length > 0) {
+        // Sort alerts by severity priority: Critical > Warning > Info
+        const severityRank = { "Critical": 3, "Warning": 2, "Info": 1 };
+        const sortedAlerts = [...DISASTER_ALERTS].sort((a, b) => (severityRank[b.severity] || 0) - (severityRank[a.severity] || 0));
+        const topAlert = sortedAlerts[0];
+
+        if (topAlert) {
+          alertBanner.style.display = "block";
+          document.getElementById("alert-banner-title").textContent = topAlert.title;
+          document.getElementById("alert-banner-desc").textContent = topAlert.description;
+          document.getElementById("alert-banner-time").textContent = topAlert.timestamp;
+          document.getElementById("alert-banner-location").textContent = topAlert.location;
+
+          const badgeEl = document.getElementById("alert-banner-badge");
+          badgeEl.textContent = `${topAlert.severity.toUpperCase()} ALERT`;
+          
+          if (topAlert.severity === "Critical") {
+            alertBanner.style.borderLeftColor = "var(--primary-red)";
+            badgeEl.className = "badge badge-critical";
+          } else if (topAlert.severity === "Warning") {
+            alertBanner.style.borderLeftColor = "var(--color-warning)";
+            badgeEl.className = "badge badge-warning";
+          } else {
+            alertBanner.style.borderLeftColor = "var(--color-info)";
+            badgeEl.className = "badge badge-info";
+          }
+        }
+      }
+
+      // 4. Quick Action: Share Location Card Handler
+      const shareLocCard = document.getElementById("card-share-location");
+      shareLocCard.addEventListener("click", async () => {
+        ResQToast.show("Acquiring GPS coordinates...", "info");
+        try {
+          const coords = await ResQGeo.getCurrentLocation();
+          ResQToast.show(`Location shared! (${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)})`, "success", 4500);
+        } catch (err) {
+          // Handled inside ResQGeo
+        }
+      });
+
+      // 5. Quick Action: First Aid Modal/Toast Handler
+      document.getElementById("tile-first-aid").addEventListener("click", () => {
+        ResQToast.show("First Aid Tip: For severe bleeding, apply direct pressure with a clean cloth.", "info", 5000);
+      });
+
+      // 6. Notification Bell Click Handler
+      document.getElementById("btn-bell").addEventListener("click", () => {
+        ResQToast.show("3 Unread Emergency Broadcasts in your area.", "warning");
+      });
+
+      // 7. Ensure inline SOS Status Card is updated live when SOS state changes
+      ResQSOS.updateSOSDisplay();
+      window.addEventListener("resq:sos-change", () => {
+        ResQSOS.updateSOSDisplay();
+      });
+    });
+  </script>
+</body>
+</html>

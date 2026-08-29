@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>document.documentElement.style.visibility = 'hidden';</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nearby Services — ResQPath</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .filter-tabs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .filter-tab {
+      padding: 7px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      border-radius: var(--radius-full);
+      background-color: var(--bg-surface-card);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .filter-tab.active {
+      background-color: var(--primary-red);
+      border-color: var(--primary-red);
+      color: #FFFFFF;
+    }
+
+    .facility-tag {
+      display: inline-block;
+      padding: 2px 7px;
+      font-size: 0.72rem;
+      background-color: var(--bg-surface-elevated);
+      color: var(--text-secondary);
+      border-radius: var(--radius-sm);
+      margin-right: 4px;
+      margin-bottom: 4px;
+    }
+
+    .sticky-cta-banner {
+      background-color: var(--bg-surface-elevated);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header Bar -->
+    <header class="header-bar">
+      <div class="header-title">
+        <span class="brand-logo">🏥</span>
+        <span>Emergency Services</span>
+      </div>
+      <div class="header-actions">
+        <a href="index.html" class="icon-btn" title="Back to Home">✕</a>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="main-content flex-col gap-3">
+      <!-- Title & Description -->
+      <div class="mt-1">
+        <h2 style="font-size: 1.25rem; font-weight: 800; color: var(--text-main);">
+          Nearby Rescue Facilities
+        </h2>
+        <p class="text-muted" style="font-size: 0.84rem; margin-top: 2px;">
+          Hospitals, police centers, fire stations & disaster shelters near your location.
+        </p>
+      </div>
+
+      <!-- Filter Tabs Bar -->
+      <div class="filter-tabs">
+        <button class="filter-tab active" data-filter="all">All Services</button>
+        <button class="filter-tab" data-filter="hospital">🏥 Hospitals</button>
+        <button class="filter-tab" data-filter="police">👮 Police</button>
+        <button class="filter-tab" data-filter="fire">🚒 Fire</button>
+        <button class="filter-tab" data-filter="shelter">🏕️ Shelters</button>
+      </div>
+
+      <!-- Safe Route Banner -->
+      <div class="sticky-cta-banner">
+        <div>
+          <span class="text-bold" style="font-size: 0.88rem; display: block;">Evacuation Route Needed?</span>
+          <span class="text-muted" style="font-size: 0.76rem;">Avoid hazard corridors & road blocks</span>
+        </div>
+        <a href="find-safest-area.html" class="btn btn-primary btn-sm">Find Safe Route</a>
+      </div>
+
+      <!-- Services Cards Container -->
+      <div id="services-container" class="flex-col gap-3">
+        <!-- Rendered dynamically via JS -->
+      </div>
+    </main>
+
+    <!-- Fixed Bottom Navigation Bar -->
+    <nav class="bottom-nav">
+      <a href="index.html" class="nav-item">
+        <span class="nav-icon">🏠</span>
+        <span>Home</span>
+      </a>
+      <a href="nearby-services.html" class="nav-item active">
+        <span class="nav-icon">🏥</span>
+        <span>Services</span>
+      </a>
+      
+      <!-- Floating SOS Button -->
+      <div class="sos-nav-wrapper">
+        <button class="sos-nav-btn" title="Press and hold 1.5s for SOS">SOS</button>
+      </div>
+
+      <a href="alerts.html" class="nav-item">
+        <span class="nav-icon">⚡</span>
+        <span>Alerts</span>
+      </a>
+      <a href="need-help.html" class="nav-item">
+        <span class="nav-icon">🤝</span>
+        <span>Community</span>
+      </a>
+    </nav>
+  </div>
+
+  <!-- External SDKs & App Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/data.js"></script>
+  <script src="js/script.js"></script>
+  <script src="js/supabase-client.js"></script>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      // 1. Route Guard
+      await requireAuth();
+
+      const container = document.getElementById("services-container");
+      const filterTabs = document.querySelectorAll(".filter-tab");
+      let activeFilter = "all";
+      let servicesList = typeof SAFE_ZONES !== "undefined" ? [...SAFE_ZONES] : [];
+
+      // 2. Try fetching live user location to recalculate distances dynamically
+      try {
+        const coords = await ResQGeo.getCurrentLocation();
+        if (coords && coords.lat && coords.lng) {
+          servicesList = ResQGeo.updateDistances(servicesList, coords.lat, coords.lng);
+        }
+      } catch (e) {
+        console.log("Using default mock distances for services list.");
+      }
+
+      // Sort by distance ascending
+      servicesList.sort((a, b) => (a.distanceKm || 0) - (b.distanceKm || 0));
+
+      function getTypeIcon(type) {
+        switch (type) {
+          case "hospital": return "🏥";
+          case "police": return "👮";
+          case "fire": return "🚒";
+          case "shelter": return "🏕️";
+          default: return "📍";
+        }
+      }
+
+      function getStatusBadge(status) {
+        if (status === "Available") {
+          return `<span class="badge badge-safe">AVAILABLE</span>`;
+        } else if (status === "Occupied") {
+          return `<span class="badge badge-warning">LIMITED BEDS</span>`;
+        } else {
+          return `<span class="badge badge-critical">FULL</span>`;
+        }
+      }
+
+      function renderServices() {
+        container.innerHTML = "";
+
+        const filtered = servicesList.filter(item => {
+          if (activeFilter === "all") return true;
+          return item.type === activeFilter;
+        });
+
+        if (filtered.length === 0) {
+          container.innerHTML = `
+            <div class="card text-center p-4">
+              <p class="text-muted">No emergency services found for this category.</p>
+            </div>
+          `;
+          return;
+        }
+
+        filtered.forEach(service => {
+          const card = document.createElement("div");
+          card.className = "card";
+
+          const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${service.coordinates.lat},${service.coordinates.lng}`;
+
+          card.innerHTML = `
+            <div class="card-header">
+              <div class="flex-center gap-2">
+                <span style="font-size: 1.3rem;">${getTypeIcon(service.type)}</span>
+                <span class="card-title">${service.name}</span>
+              </div>
+              ${getStatusBadge(service.status)}
+            </div>
+            
+            <div class="card-body mb-2">
+              <p class="text-muted mb-1" style="font-size: 0.8rem;">${service.address}</p>
+              <div class="flex-between mb-2">
+                <span class="text-bold text-accent" style="font-size: 0.85rem;">📍 ${service.distanceKm} km away</span>
+                <span class="text-muted" style="font-size: 0.8rem;">${service.capacity}</span>
+              </div>
+              <div>
+                ${(service.facilities || []).map(f => `<span class="facility-tag">${f}</span>`).join("")}
+              </div>
+            </div>
+
+            <div class="card-footer">
+              <a href="tel:${service.phone}" class="btn btn-outline btn-sm">📞 Call ${service.phone}</a>
+              <a href="${navUrl}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">🧭 Navigate Maps</a>
+            </div>
+          `;
+
+          container.appendChild(card);
+        });
+      }
+
+      // Filter tab click listener
+      filterTabs.forEach(tab => {
+        tab.addEventListener("click", () => {
+          filterTabs.forEach(t => t.classList.remove("active"));
+          tab.classList.add("active");
+          activeFilter = tab.getAttribute("data-filter");
+          renderServices();
+        });
+      });
+
+      // Initial Render
+      renderServices();
+    });
+  </script>
+</body>
+</html>

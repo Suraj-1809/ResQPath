@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>document.documentElement.style.visibility = 'hidden';</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Emergency Profile — ResQPath</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header Bar -->
+    <header class="header-bar">
+      <div class="header-title">
+        <span class="brand-logo">👤</span>
+        <span>Emergency Profile</span>
+      </div>
+      <div class="header-actions">
+        <a href="index.html" class="icon-btn" title="Back to Home">✕</a>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="main-content flex-col gap-3">
+      <!-- Title & Description -->
+      <div class="mt-1">
+        <h2 style="font-size: 1.25rem; font-weight: 800; color: var(--text-main);">
+          Medical & Emergency ID
+        </h2>
+        <p class="text-muted" style="font-size: 0.84rem; margin-top: 2px;">
+          This vital information is shared with first responders during an active SOS emergency.
+        </p>
+      </div>
+
+      <!-- Profile Edit Form -->
+      <form id="profile-form" class="card flex-col gap-3 mb-2" onsubmit="return false;">
+        <div class="form-group">
+          <label for="profile-name" class="form-label">Full Name</label>
+          <input type="text" id="profile-name" class="form-control" placeholder="e.g. Alex Johnson" required>
+        </div>
+
+        <div class="form-group">
+          <label for="profile-email" class="form-label">Account Email</label>
+          <input type="email" id="profile-email" class="form-control" placeholder="user@resqpath.org" readonly style="opacity: 0.7; cursor: not-allowed;">
+        </div>
+
+        <div class="form-group">
+          <label for="profile-blood" class="form-label">Blood Group</label>
+          <select id="profile-blood" class="form-control">
+            <option value="">Select Blood Type...</option>
+            <option value="O+">O Positive (O+)</option>
+            <option value="O-">O Negative (O-)</option>
+            <option value="A+">A Positive (A+)</option>
+            <option value="A-">A Negative (A-)</option>
+            <option value="B+">B Positive (B+)</option>
+            <option value="B-">B Negative (B-)</option>
+            <option value="AB+">AB Positive (AB+)</option>
+            <option value="AB-">AB Negative (AB-)</option>
+            <option value="Unknown">Unknown / Not Tested</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="profile-phone" class="form-label">Primary Contact Number</label>
+          <input type="tel" id="profile-phone" class="form-control" placeholder="+1-555-019-2834">
+        </div>
+
+        <div class="form-group">
+          <label for="profile-allergies" class="form-label">Medical Conditions & Allergies</label>
+          <textarea id="profile-allergies" class="form-textarea" placeholder="e.g. Severe Penicillin allergy, Type 1 Diabetes, Asthma."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="profile-address" class="form-label">Home Residential Address</label>
+          <textarea id="profile-address" class="form-textarea" placeholder="e.g. Apt 4B, 122 Riverside Boulevard, Sector 4"></textarea>
+        </div>
+
+        <button type="submit" id="btn-save-profile" class="btn btn-primary btn-block btn-lg mt-1">
+          Save Emergency Profile
+        </button>
+      </form>
+
+      <!-- Account Actions Section -->
+      <div class="card flex-col gap-2 mb-4" style="border-color: rgba(251, 54, 64, 0.3);">
+        <h3 class="card-title text-danger" style="font-size: 0.95rem;">Account Security</h3>
+        <p class="text-muted" style="font-size: 0.8rem;">Sign out of this device or manage session credentials.</p>
+        <button id="btn-profile-signout" class="btn btn-danger btn-block">
+          Sign Out of Account
+        </button>
+      </div>
+
+    </main>
+
+    <!-- Fixed Bottom Navigation Bar -->
+    <nav class="bottom-nav">
+      <a href="index.html" class="nav-item">
+        <span class="nav-icon">🏠</span>
+        <span>Home</span>
+      </a>
+      <a href="nearby-services.html" class="nav-item">
+        <span class="nav-icon">🏥</span>
+        <span>Services</span>
+      </a>
+      
+      <!-- Floating SOS Button -->
+      <div class="sos-nav-wrapper">
+        <button class="sos-nav-btn" title="Press and hold 1.5s for SOS">SOS</button>
+      </div>
+
+      <a href="alerts.html" class="nav-item">
+        <span class="nav-icon">⚡</span>
+        <span>Alerts</span>
+      </a>
+      <a href="need-help.html" class="nav-item">
+        <span class="nav-icon">🤝</span>
+        <span>Community</span>
+      </a>
+    </nav>
+  </div>
+
+  <!-- External SDKs & App Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/data.js"></script>
+  <script src="js/script.js"></script>
+  <script src="js/supabase-client.js"></script>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      // 1. Enforce Protected Route Guard
+      await requireAuth();
+
+      // Get real session details from ResQAuth
+      const sessionRes = await ResQAuth.getSession();
+      const sessionObj = (sessionRes && sessionRes.data) ? sessionRes.data.session : null;
+
+      // 2. Auto-Populate Profile Form from ResQStore or Supabase User
+      const storedProfile = ResQStore.getProfile() || {};
+      
+      const emailInput = document.getElementById("profile-email");
+      const nameInput = document.getElementById("profile-name");
+      const bloodInput = document.getElementById("profile-blood");
+      const phoneInput = document.getElementById("profile-phone");
+      const allergiesInput = document.getElementById("profile-allergies");
+      const addressInput = document.getElementById("profile-address");
+
+      // Email fallback to Supabase session email if available
+      const userEmail = (sessionObj && sessionObj.user && sessionObj.user.email) ? sessionObj.user.email : "user@resqpath.org";
+      const userName = (sessionObj && sessionObj.user && sessionObj.user.user_metadata && sessionObj.user.user_metadata.full_name) ? sessionObj.user.user_metadata.full_name : "";
+
+      emailInput.value = storedProfile.email || userEmail;
+      nameInput.value = storedProfile.name || userName;
+      bloodInput.value = storedProfile.bloodGroup || "";
+      phoneInput.value = storedProfile.phone || "";
+      allergiesInput.value = storedProfile.allergies || "";
+      addressInput.value = storedProfile.address || "";
+
+      // 3. Save Profile Form Listener
+      document.getElementById("profile-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+
+        const updatedProfile = {
+          name: nameInput.value.trim(),
+          email: emailInput.value.trim(),
+          bloodGroup: bloodInput.value,
+          phone: phoneInput.value.trim(),
+          allergies: allergiesInput.value.trim(),
+          address: addressInput.value.trim(),
+          updatedAt: new Date().toISOString()
+        };
+
+        ResQStore.saveProfile(updatedProfile);
+        ResQToast.show("Emergency Profile saved successfully!", "success");
+      });
+
+      // 4. Sign Out Handler
+      document.getElementById("btn-profile-signout").addEventListener("click", async () => {
+        await ResQAuth.signOut();
+        ResQToast.show("Signed out.", "info");
+        setTimeout(() => {
+          window.location.href = "signin.html";
+        }, 400);
+      });
+    });
+  </script>
+</body>
+</html>

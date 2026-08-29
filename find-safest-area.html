@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>document.documentElement.style.visibility = 'hidden';</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Safest Route Navigator — ResQPath</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    #map {
+      width: 100%;
+      height: 260px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-color);
+      z-index: 1;
+    }
+
+    .safest-card-hero {
+      background: linear-gradient(135deg, #092017 0%, #081610 100%);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header Bar -->
+    <header class="header-bar">
+      <div class="header-title">
+        <span class="brand-logo">🛡️</span>
+        <span>Safest Area Navigator</span>
+      </div>
+      <div class="header-actions">
+        <a href="index.html" class="icon-btn" title="Back to Home">✕</a>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="main-content flex-col gap-3">
+      <!-- Title -->
+      <div class="mt-1">
+        <h2 style="font-size: 1.25rem; font-weight: 800; color: var(--text-main);">
+          Evacuation & Safe Zone Route
+        </h2>
+        <p class="text-muted" style="font-size: 0.84rem; margin-top: 2px;">
+          Dynamic routing to elevated shelters avoiding flooded corridors.
+        </p>
+      </div>
+
+      <!-- Safest Area Hero Card -->
+      <div id="safest-area-card" class="card safest-card-hero">
+        <div class="card-header">
+          <span class="badge badge-safe">RECOMMENDED SAFE ZONE</span>
+          <span id="safest-dist-badge" class="text-bold text-safe" style="font-size: 0.82rem;">Calculating...</span>
+        </div>
+        <h3 id="safest-name" class="card-title" style="font-size: 1.1rem; color: #FFFFFF;">Locating Nearest Shelter...</h3>
+        <p id="safest-address" class="text-muted mb-2" style="font-size: 0.82rem;">Scanning high ground locations</p>
+
+        <div class="card-footer">
+          <span id="safest-capacity" class="text-muted">Checking capacity...</span>
+          <a id="safest-nav-btn" href="#" target="_blank" rel="noopener" class="btn btn-primary btn-sm">🧭 Open Maps Route</a>
+        </div>
+      </div>
+
+      <!-- Leaflet Map View Container -->
+      <div class="relative">
+        <div id="map"></div>
+      </div>
+
+      <!-- Current Location Card -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title" style="font-size: 0.9rem;">📍 Your Live Position</span>
+          <span id="location-accuracy" class="text-muted" style="font-size: 0.75rem;">Acquiring GPS...</span>
+        </div>
+        <p id="location-coords-text" class="text-bold text-accent" style="font-size: 0.88rem;">Lat: --, Lng: --</p>
+        <p class="text-muted" style="font-size: 0.78rem; margin-top: 2px;">High ground elevation route prioritized.</p>
+      </div>
+
+      <!-- High Risk Zones Warning Card -->
+      <div class="card" style="border-left: 4px solid var(--primary-red);">
+        <div class="card-header">
+          <span class="badge badge-critical">HAZARDS TO AVOID</span>
+          <span class="text-muted" style="font-size: 0.75rem;">Active Perimeters</span>
+        </div>
+        <div id="risk-zones-list" class="flex-col gap-2 mt-1">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+
+    </main>
+
+    <!-- Fixed Bottom Navigation Bar -->
+    <nav class="bottom-nav">
+      <a href="index.html" class="nav-item">
+        <span class="nav-icon">🏠</span>
+        <span>Home</span>
+      </a>
+      <a href="nearby-services.html" class="nav-item">
+        <span class="nav-icon">🏥</span>
+        <span>Services</span>
+      </a>
+      
+      <!-- Floating SOS Button -->
+      <div class="sos-nav-wrapper">
+        <button class="sos-nav-btn" title="Press and hold 1.5s for SOS">SOS</button>
+      </div>
+
+      <a href="alerts.html" class="nav-item">
+        <span class="nav-icon">⚡</span>
+        <span>Alerts</span>
+      </a>
+      <a href="need-help.html" class="nav-item">
+        <span class="nav-icon">🤝</span>
+        <span>Community</span>
+      </a>
+    </nav>
+  </div>
+
+  <!-- External SDKs & Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/data.js"></script>
+  <script src="js/script.js"></script>
+  <script src="js/supabase-client.js"></script>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      // 1. Enforce Protected Route Guard
+      await requireAuth();
+
+      let map = null;
+
+      // Default user center (Bengaluru area fallback)
+      let userLat = 12.9716;
+      let userLng = 77.5946;
+
+      // 2. Fetch User Geolocation FIRST
+      try {
+        const coords = await ResQGeo.getCurrentLocation();
+        userLat = coords.lat;
+        userLng = coords.lng;
+        document.getElementById("location-coords-text").textContent = `Lat: ${userLat.toFixed(4)}, Lng: ${userLng.toFixed(4)}`;
+        document.getElementById("location-accuracy").textContent = `Accuracy: ±${Math.round(coords.accuracy || 10)}m`;
+      } catch (e) {
+        document.getElementById("location-coords-text").textContent = `Lat: ${userLat.toFixed(4)}, Lng: ${userLng.toFixed(4)} (Cached)`;
+        document.getElementById("location-accuracy").textContent = "GPS Offline";
+      }
+
+      // 3. Filter genuinely-a-shelter with AND condition (s.type === "shelter" && s.status === "Available")
+      const allSafeZones = (typeof SAFE_ZONES !== "undefined") ? SAFE_ZONES : [];
+      let availableShelters = allSafeZones.filter(s => s.type === "shelter" && s.status === "Available");
+      if (availableShelters.length === 0) {
+        // Fallback to any shelter if none are marked Available
+        availableShelters = allSafeZones.filter(s => s.type === "shelter");
+      }
+
+      // Calculate exact distance from user location to each shelter and sort ascending
+      let sortedShelters = availableShelters.map(s => {
+        const dist = ResQGeo.haversineDistance(userLat, userLng, s.coordinates.lat, s.coordinates.lng);
+        return { ...s, distanceKm: dist };
+      }).sort((a, b) => a.distanceKm - b.distanceKm);
+
+      const safestShelter = sortedShelters.length > 0 ? sortedShelters[0] : {
+        name: "St. Jude Elevated Shelter",
+        address: "88 Highland Road, High Ground Zone",
+        coordinates: { lat: 12.9850, lng: 77.5980 },
+        capacity: "120/300 occupied",
+        distanceKm: 2.1
+      };
+
+      // Update Hero Card Details with nearest shelter
+      document.getElementById("safest-name").textContent = safestShelter.name;
+      document.getElementById("safest-address").textContent = safestShelter.address;
+      document.getElementById("safest-capacity").textContent = safestShelter.capacity;
+      document.getElementById("safest-dist-badge").textContent = `📍 ${safestShelter.distanceKm} km away`;
+      document.getElementById("safest-nav-btn").href = `https://www.google.com/maps/dir/?api=1&destination=${safestShelter.coordinates.lat},${safestShelter.coordinates.lng}`;
+
+      // 4. Initialize Leaflet Map
+      const destLat = safestShelter.coordinates.lat;
+      const destLng = safestShelter.coordinates.lng;
+
+      map = L.map("map").setView([userLat, userLng], 13);
+
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+      }).addTo(map);
+
+      // User Location Marker
+      const userMarker = L.circleMarker([userLat, userLng], {
+        color: '#FB3640',
+        fillColor: '#FB3640',
+        fillOpacity: 0.9,
+        radius: 9
+      }).addTo(map).bindPopup("<b>Your Location</b>").openPopup();
+
+      // Destination Marker
+      const destMarker = L.circleMarker([destLat, destLng], {
+        color: '#10B981',
+        fillColor: '#10B981',
+        fillOpacity: 0.9,
+        radius: 10
+      }).addTo(map).bindPopup(`<b>${safestShelter.name}</b><br>Nearest Shelter (${safestShelter.distanceKm} km away)`);
+
+      // Polyline Route
+      const routePolyline = L.polyline([
+        [userLat, userLng],
+        [destLat, destLng]
+      ], {
+        color: '#10B981',
+        weight: 4,
+        opacity: 0.8,
+        dashArray: '8, 8'
+      }).addTo(map);
+
+      map.fitBounds(routePolyline.getBounds(), { padding: [30, 30] });
+
+      // Invalidate map size after page visibility is restored
+      setTimeout(() => {
+        if (map) map.invalidateSize();
+      }, 350);
+
+      window.addEventListener("resize", () => {
+        if (map) map.invalidateSize();
+      });
+
+      // 5. Render High Risk Zones List
+      const riskContainer = document.getElementById("risk-zones-list");
+      if (typeof DISASTER_ALERTS !== "undefined") {
+        const criticalHazards = DISASTER_ALERTS.filter(a => a.severity === "Critical" || a.severity === "Warning");
+        riskContainer.innerHTML = criticalHazards.map(h => `
+          <div style="background-color: var(--bg-surface-card); padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
+            <div class="flex-between">
+              <span class="text-bold text-danger" style="font-size: 0.82rem;">⚠️ ${h.title}</span>
+              <span class="text-muted" style="font-size: 0.74rem;">${h.location}</span>
+            </div>
+            <p style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 2px;">${h.description}</p>
+          </div>
+        `).join("");
+      }
+    });
+  </script>
+</body>
+</html>
